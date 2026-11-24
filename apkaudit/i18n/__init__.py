@@ -79,6 +79,22 @@ def envelope(flag: str) -> str:
     return _C.ENVELOPE.get(str(flag), str(flag).replace("_", " ").lower().capitalize())
 
 
+def ai_verdict(value: str) -> str:
+    return _C.AI_VERDICT.get(str(value).upper(), str(value).replace("_", " ").lower())
+
+
+def ai_verdict_hint(value: str) -> str:
+    return _C.AI_VERDICT_HINT.get(str(value).upper(), "")
+
+
+def ai_run_status(value: str) -> str:
+    return _C.AI_RUN_STATUS.get(str(value).upper(), str(value).lower())
+
+
+def data_category(value: str) -> str:
+    return _C.DATA_CATEGORY.get(str(value).upper(), str(value).replace("_", " ").title())
+
+
 def coverage() -> dict[str, int]:
     """How many engine identifiers have a translation — reported by the tests."""
     return {

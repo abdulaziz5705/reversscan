@@ -1,0 +1,52 @@
+{% load amas %}
+{# The AI block. Labelled as AI-generated wherever it appears, because a reader
+   must always be able to tell which parts of a report are proved and which are
+   judged. Nothing in here is an input to severity or to the risk score. #}
+<section class="assessment" aria-labelledby="assessment-{{ id|default:'main' }}">
+  <div class="assessment-head">
+    <h2 id="assessment-{{ id|default:'main' }}">AI bahosi</h2>
+    <span class="assessment-tag">Sunʼiy intellekt tomonidan yozilgan</span>
+  </div>
+
+  <div class="assessment-verdict" data-verdict="{{ assessment.verdict }}">
+    <span class="verdict-name">{{ assessment.verdict|ai_verdict_label }}</span>
+    <span class="verdict-confidence" title="Modelning oʻz xulosasiga ishonchi">
+      ishonch {{ assessment.confidence_pct }}%
+    </span>
+    {% if assessment.suppressed %}<span class="verdict-flag">Sukut boʻyicha yashirilgan</span>{% endif %}
+  </div>
+  <p class="assessment-hint">{{ assessment.verdict|ai_verdict_hint }}</p>
+
+  {% if assessment.injection_suspected %}
+  <p class="assessment-warning">
+    <strong>Diqqat:</strong> bu topilmaning dalilida tahlilchiga qaratilgan buyruqqa oʻxshash matn bor
+    ({{ assessment.injection_flags|join:", " }}). Matn paketning oʻzidan olingan va modelga
+    “maʼlumot” sifatida, buyruq sifatida emas, berilgan. Xulosa faqat texnik dalilga asoslangan.
+  </p>
+  {% endif %}
+
+  <dl class="assessment-body">
+    {% if assessment.reasoning %}<dt>Nega shunday deb hisoblaydi</dt><dd>{{ assessment.reasoning }}</dd>{% endif %}
+    {% if assessment.exploitability %}<dt>Hujumchi bunga qanday yetib boradi</dt><dd>{{ assessment.exploitability }}</dd>{% endif %}
+    {% if assessment.impact %}<dt>Foydalanuvchiga taʼsiri</dt><dd>{{ assessment.impact }}</dd>{% endif %}
+    {% if assessment.remediation %}<dt>Tavsiya etilgan tuzatish</dt><dd>{{ assessment.remediation }}</dd>{% endif %}
+  </dl>
+
+  {% if assessment.remediation_code %}
+  <pre class="code assessment-code">{% for line in assessment.remediation_code.splitlines %}{{ line }}
+{% endfor %}</pre>
+  {% endif %}
+
+  {% if not assessment.evidence_sufficient %}
+  <div class="assessment-gap">
+    <p><strong>Mavjud dalil bu savolni hal qilishga yetmaydi.</strong> Aniq javob uchun kerak:</p>
+    <ul>{% for item in assessment.missing_evidence %}<li>{{ item }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <p class="assessment-provenance">
+    {{ assessment.model_id|default:"model" }} · promt {{ assessment.prompt_version }}
+    {% if assessment.served_from_cache %} · keshdan{% endif %}
+    · statik dalilni almashtirmaydi, faqat izohlaydi
+  </p>
+</section>

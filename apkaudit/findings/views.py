@@ -1,6 +1,7 @@
 import logging
 
 from django.contrib import messages
+from django.core.exceptions import ObjectDoesNotExist
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -18,7 +19,7 @@ log = logging.getLogger(__name__)
 @access_required
 def finding_detail(request, pk: int):
     finding = get_object_or_404(
-        Finding.objects.for_user(request.user).select_related("scan", "scan__artifact"), pk=pk)
+        Finding.objects.for_user(request.user).select_related("scan", "scan__artifact", "ai_triage"), pk=pk)
     revealable = _is_revealable(finding)
     return render(request, "findings/detail.html", {
         "finding": finding,
@@ -27,7 +28,55 @@ def finding_detail(request, pk: int):
         "revealable": revealable,
         "reveal_allowed": revealable and can_reveal_secrets(request),
         "revealed": request.session.pop(f"revealed_{pk}", None),
+        "assessment": _assessment(finding),
     })
+
+
+def _assessment(finding):
+    try:
+        return finding.ai_triage
+    except ObjectDoesNotExist:
+        return None
+
+
+@access_required
+@require_POST
+def finding_ai_feedback(request, pk: int):
+    """
+    Record a human verdict on the machine verdict.
+
+    This is the measurement the evaluation chapter depends on. Agreement rates
+    are easy to collect and flattering; the number that matters is how often the
+    AI called a real finding false, and it can only be computed if a reader's
+    disagreement is written down at the moment they notice it.
+    """
+    from apkaudit.ai.models import AIFeedback
+
+    finding = get_object_or_404(
+        Finding.objects.for_user(request.user).select_related("ai_triage"), pk=pk)
+    assessment = _assessment(finding)
+    if assessment is None:
+        messages.error(request, "Bu topilma uchun AI bahosi yoʻq.")
+        return redirect("findings:detail", pk=pk)
+
+    agreement = request.POST.get("agreement")
+    if agreement not in AIFeedback.Agreement.values:
+        messages.error(request, "Roʻyxatdagi javoblardan birini tanlang.")
+        return redirect("findings:detail", pk=pk)
+
+    actor = acting_user(request)
+    AIFeedback.objects.create(
+        triage=assessment, agreement=agreement,
+        human_verdict=(request.POST.get("human_verdict") or "")[:16],
+        note=(request.POST.get("note") or "")[:2000], actor=actor,
+    )
+    AuditEvent.objects.create(
+        actor=actor, action="AI_FEEDBACK", target_type="finding", target_id=str(pk),
+        detail={"agreement": agreement, "ai_verdict": assessment.verdict,
+                "rule_id": finding.rule_id},
+    )
+    messages.success(request, "Fikringiz saqlandi. Rahmat — bu baholash aniqligini oʻlchashga kerak.")
+    return redirect("findings:detail", pk=pk)
 
 
 def _is_revealable(finding) -> bool:

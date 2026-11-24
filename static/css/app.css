@@ -539,6 +539,58 @@ pre.code {
 .report-finding h4 { font-size: var(--t-sm); margin: 1rem 0 0.35rem; color: var(--ink); }
 .report-finding .trail { padding: 1rem 1.1rem; margin: 0.75rem 0 0; box-shadow: none; }
 
+/* -------------------------------------------------------- AI assessment --- */
+/* The AI block is deliberately set apart: a tinted panel with a label, so a
+   reader can tell at a glance which words were proved by a rule and which were
+   written by a model. It never uses the severity palette — colour here would
+   imply the AI graded the finding, which it does not. */
+.assessment {
+  margin: 1.75rem 0 0; padding: 1.1rem 1.25rem;
+  background: var(--accent-wash); border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent); border-radius: var(--radius-s);
+  break-inside: avoid;
+}
+.assessment-head { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: baseline; }
+.assessment-head h2 { font-size: var(--t-sm); margin: 0; color: var(--ink); }
+.assessment-tag {
+  font-size: var(--t-xs); color: var(--ink-3); border: 1px solid var(--rule-strong);
+  border-radius: 999px; padding: 0.05rem 0.5rem;
+}
+.assessment-verdict { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: baseline; margin-top: 0.7rem; }
+.assessment-verdict .verdict-name { font-size: var(--t-md); font-weight: 600; }
+.assessment-verdict .verdict-confidence,
+.assessment-verdict .verdict-flag { font-size: var(--t-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.assessment-verdict .verdict-flag { border: 1px solid var(--rule-strong); border-radius: 999px; padding: 0.05rem 0.5rem; }
+.assessment-hint { font-size: var(--t-xs); color: var(--ink-3); margin: 0.25rem 0 0; }
+.assessment-warning {
+  margin: 0.9rem 0 0; padding: 0.6rem 0.8rem; font-size: var(--t-sm);
+  background: var(--surface); border: 1px solid var(--rule-strong); border-radius: var(--radius-s);
+}
+.assessment-body { margin: 1rem 0 0; display: grid; gap: 0.15rem 0; font-size: var(--t-sm); }
+.assessment-body dt { color: var(--ink-3); font-size: var(--t-xs); margin-top: 0.7rem; }
+.assessment-body dd { margin: 0; color: var(--ink-2); }
+.assessment-code { margin-top: 0.9rem; }
+.assessment-gap { margin-top: 0.9rem; font-size: var(--t-sm); color: var(--ink-2); }
+.assessment-gap ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+.assessment-provenance {
+  margin: 1rem 0 0; padding-top: 0.6rem; border-top: 1px solid var(--rule);
+  font-size: var(--t-xs); color: var(--ink-3); font-family: var(--font-mono);
+}
+
+.feedback { margin-top: 1rem; }
+.feedback fieldset { border: 0; padding: 0; margin: 0; }
+.feedback legend { font-size: var(--t-sm); color: var(--ink); padding: 0; }
+.feedback-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+
+.filters-ai { margin-top: -0.3rem; }
+.filters .filter-label { font-size: var(--t-xs); color: var(--ink-3); margin-right: 0.2rem; }
+.filters .facet-count { font-variant-numeric: tabular-nums; color: var(--ink-3); margin-left: 0.25rem; }
+.filters a[aria-current="true"] .facet-count { color: var(--surface); }
+.tag-ai {
+  border: 1px solid var(--rule-strong); border-radius: 999px; padding: 0 0.45rem;
+  color: var(--ink-3);
+}
+
 /* ----------------------------------------------------------- responsive --- */
 @media (max-width: 980px) {
   .intro { grid-template-columns: 1fr; gap: 2rem; }
@@ -584,6 +636,9 @@ pre.code {
   .trail-role { color: #000; }
   a { color: #000; text-decoration: none; }
   .report-finding { break-inside: avoid; }
+  .assessment { background: #fff; border-color: #bbb; border-left: 3px solid #000; }
+  .assessment-tag, .assessment-verdict .verdict-flag { border-color: #666; }
+  .feedback { display: none !important; }
 }
 
 @media (forced-colors: active) {

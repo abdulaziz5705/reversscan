@@ -36,6 +36,22 @@
       {% with rotate=finding|t_rotate %}{% if rotate %}<p><strong>Kalitni almashtirish:</strong> {{ rotate }}</p>{% endif %}{% endwith %}
     </div>
 
+    {% if assessment %}
+      {% include "findings/_assessment.html" with assessment=assessment id=finding.pk %}
+      <form class="feedback" method="post" action="{% url 'findings:ai_feedback' finding.pk %}">{% csrf_token %}
+        <fieldset>
+          <legend>Bu baho toʻgʻrimi?</legend>
+          <p class="help">Javobingiz baholash aniqligini oʻlchash uchun saqlanadi. Topilmaning
+            jiddiyligini ham, dalilini ham oʻzgartirmaydi.</p>
+          <div class="feedback-row">
+            <button class="btn btn-quiet" type="submit" name="agreement" value="AGREE">Qoʻshilaman</button>
+            <button class="btn btn-quiet" type="submit" name="agreement" value="DISAGREE">Qoʻshilmayman</button>
+            <button class="btn btn-quiet" type="submit" name="agreement" value="UNSURE">Aniq emas</button>
+          </div>
+        </fieldset>
+      </form>
+    {% endif %}
+
     {% if not trail %}
     <div class="prose"><h2>Dalil</h2></div>
     <ul class="evidence">
@@ -104,6 +120,7 @@
       <h2>Identifikatsiya</h2>
       <dl class="standards">
         <dt>Tekshiruv</dt><dd>{{ finding.engine_id|engine_name }}</dd>
+        {% if finding.data_category %}<dt>Maʼlumot turi</dt><dd>{{ finding.data_category|data_category_label }}</dd>{% endif %}
         <dt>Iz</dt><dd class="mono" title="Bir ilovaning turli versiyalarida oʻzgarmaydi">{{ finding.fingerprint }}</dd>
       </dl>
     </div>

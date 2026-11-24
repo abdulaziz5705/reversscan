@@ -106,7 +106,56 @@ def run_scan(self, scan_id: int) -> dict:
 
     _cleanup_workspace(workspace, keep=scan.decompile)
     log.info("scan %s completed: %d findings, risk %s/%s", scan_id, len(saved), scan.risk_score, scan.risk_grade)
+
+    # Triage runs as its own task on the `ai` queue: it is IO-bound and talks to
+    # a provider, while this worker is CPU-bound and has no route off the box.
+    # Queued after COMPLETED is written, so the scan is readable and the report
+    # is correct whether or not the AI step ever runs.
+    _queue_triage(scan_id)
     return {"scan_id": scan_id, "findings": len(saved), "risk": scan.risk_score}
+
+
+def _queue_triage(scan_id: int) -> None:
+    if (getattr(settings, "AI_PROVIDER", "null") or "null").strip().lower() in {"null", "none", "off", ""}:
+        return
+    try:
+        if getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
+            triage_findings.apply(args=[scan_id])
+        else:
+            triage_findings.apply_async(args=[scan_id], queue="ai")
+    except Exception:  # noqa: BLE001 — a broker problem must not fail a finished scan
+        log.exception("could not queue AI triage for scan %s", scan_id)
+
+
+@shared_task(bind=True, name="apkaudit.scans.tasks.triage_findings", acks_late=True,
+             soft_time_limit=1800, time_limit=1920, max_retries=0)
+def triage_findings(self, scan_id: int) -> dict:
+    """
+    Annotate a completed scan's findings with AI assessments.
+
+    Deliberately not part of `run_scan`: the analysis worker has no network
+    route, and a provider outage must not mark a finished analysis as failed.
+    The scan is already COMPLETED when this runs, and stays COMPLETED whatever
+    happens here.
+    """
+    from apkaudit.ai.triage import triage_scan
+
+    scan = Scan.objects.filter(pk=scan_id).select_related("artifact").first()
+    if scan is None:
+        return {"scan_id": scan_id, "skipped": "no such scan"}
+    if scan.status != ScanStatus.COMPLETED:
+        return {"scan_id": scan_id, "skipped": f"scan is {scan.status}"}
+
+    run = triage_scan(scan)
+    # Suppression changes which findings count, so the score is recomputed from
+    # what the report will actually show.
+    if run.suppressed_count:
+        visible = list(Finding.objects.filter(scan=scan).visible())
+        scan.summary = summarise(visible)
+        scan.risk_score, scan.risk_grade = risk_score(visible)
+        scan.save(update_fields=["summary", "risk_score", "risk_grade"])
+    return {"scan_id": scan_id, "status": run.status, "assessed": run.assessed_count,
+            "suppressed": run.suppressed_count, "tokens": run.total_tokens}
 
 
 def _finish(scan: Scan, status: str, error: str) -> dict:

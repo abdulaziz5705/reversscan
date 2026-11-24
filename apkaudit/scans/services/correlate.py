@@ -8,6 +8,31 @@ from apkaudit.engines.base import EngineResult, RawFinding
 from apkaudit.engines.registry import all_rules
 from apkaudit.findings.models import SEVERITY_ORDER, Finding
 
+#: Categories of user information the engines tag their findings with. Kept as a
+#: closed set so a typo in an engine cannot invent a facet on the list page.
+DATA_CATEGORIES = frozenset({
+    "LOCATION", "CONTACTS", "SMS", "CALL_LOG", "CALENDAR", "CAMERA", "MICROPHONE",
+    "DEVICE_ID", "ACCOUNTS", "CLIPBOARD", "STORAGE", "FILES", "INSTALLED_APPS",
+    "SENSORS", "BLUETOOTH", "WIFI", "CREDENTIALS", "BIOMETRIC",
+})
+
+
+def _data_category(rf: RawFinding) -> str:
+    """
+    The information category, from wherever the engine recorded it.
+
+    E3 puts it on the finding and on its source evidence; E5 derives it from the
+    kind of credential. Anything outside the known set is dropped rather than
+    stored, so the facet stays meaningful.
+    """
+    candidates = [rf.extra.get("category") if rf.extra else None]
+    for ev in rf.evidence:
+        candidates.append((ev.detail or {}).get("category"))
+    for value in candidates:
+        if isinstance(value, str) and value.upper() in DATA_CATEGORIES:
+            return value.upper()
+    return ""
+
 
 def build_finding_rows(scan, results: list[EngineResult]) -> list[Finding]:
     rules = all_rules()
@@ -43,6 +68,7 @@ def build_finding_rows(scan, results: list[EngineResult]) -> list[Finding]:
             evidence=[e.to_dict() for e in rf.evidence],
             extra=rf.extra,
             fingerprint=fp,
+            data_category=_data_category(rf),
             masvs=list(meta.masvs) if meta else [],
             maswe=list(meta.maswe) if meta else [],
             cwe=list(meta.cwe) if meta else [],

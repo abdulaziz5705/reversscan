@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 
 from django import template
+from django.core.exceptions import ObjectDoesNotExist
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
 
@@ -157,6 +158,41 @@ def engine_name(engine_id, fallback="") -> str:
 @register.filter
 def envelope_label(flag) -> str:
     return i18n.envelope(flag)
+
+
+@register.filter
+def ai_verdict_label(value) -> str:
+    return i18n.ai_verdict(value)
+
+
+@register.filter
+def ai_verdict_hint(value) -> str:
+    return i18n.ai_verdict_hint(value)
+
+
+@register.filter
+def ai_run_status(value) -> str:
+    return i18n.ai_run_status(value)
+
+
+@register.filter
+def data_category_label(value) -> str:
+    return i18n.data_category(value) if value else ""
+
+
+@register.filter
+def ai_assessment(finding):
+    """
+    The stored assessment, or None.
+
+    A filter rather than attribute access in the template because a missing
+    one-to-one raises in Django, and "no assessment" is the normal case for most
+    findings — the AI layer only looks at the ones a reader needs help with.
+    """
+    try:
+        return finding.ai_triage
+    except ObjectDoesNotExist:
+        return None
 
 
 @register.filter

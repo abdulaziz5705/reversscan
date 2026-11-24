@@ -607,3 +607,48 @@ ENVELOPE = {
     "DECOMPILATION_SKIPPED": "Java ga dekompilyatsiya qilinmadi. Dalillar bytecode koʻrinishida.",
     "ENGINE_FAILED": "Kamida bitta tekshiruv oxirigacha bajarilmadi.",
 }
+
+# -- AI triage layer ----------------------------------------------------------
+# The verdict is the AI's opinion of the rule, not a severity. Worded so a reader
+# cannot mistake it for the analyser's own judgement.
+AI_VERDICT = {
+    "TRUE_POSITIVE": "Haqiqiy topilma",
+    "LIKELY_TRUE": "Ehtimol haqiqiy",
+    "UNCERTAIN": "Aniq emas",
+    "LIKELY_FALSE": "Ehtimol soxta",
+    "FALSE_POSITIVE": "Soxta topilma",
+}
+AI_VERDICT_HINT = {
+    "TRUE_POSITIVE": "Dalil qoida aytganini toʻliq tasdiqlaydi.",
+    "LIKELY_TRUE": "Dalil qoidani tasdiqlaydi, lekin ayrim tafsilotlar yetishmaydi.",
+    "UNCERTAIN": "Mavjud dalil bilan hal qilib boʻlmaydi.",
+    "LIKELY_FALSE": "Dalil qoida aytganiga mos kelmaydi.",
+    "FALSE_POSITIVE": "Bu qoida xato ishga tushgan.",
+}
+AI_RUN_STATUS = {
+    "DISABLED": "oʻchirilgan",
+    "SUCCEEDED": "bajarildi",
+    "DEGRADED": "zaxira provayder bilan bajarildi",
+    "PARTIAL": "qisman bajarildi",
+    "FAILED": "bajarilmadi",
+}
+DATA_CATEGORY = {
+    "LOCATION": "Joylashuv",
+    "CONTACTS": "Kontaktlar",
+    "SMS": "SMS xabarlar",
+    "CALL_LOG": "Qoʻngʻiroqlar tarixi",
+    "CALENDAR": "Kalendar",
+    "CAMERA": "Kamera",
+    "MICROPHONE": "Mikrofon",
+    "DEVICE_ID": "Qurilma identifikatorlari",
+    "ACCOUNTS": "Qurilmadagi hisoblar",
+    "CLIPBOARD": "Almashish buferi",
+    "STORAGE": "Xotiradagi fayllar",
+    "FILES": "Fayllar",
+    "INSTALLED_APPS": "Oʻrnatilgan ilovalar roʻyxati",
+    "SENSORS": "Sensorlar",
+    "BLUETOOTH": "Bluetooth",
+    "WIFI": "Wi-Fi tarmoqlari",
+    "CREDENTIALS": "Hisob maʼlumotlari",
+    "BIOMETRIC": "Biometrik maʼlumotlar",
+}

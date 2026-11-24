@@ -24,7 +24,19 @@ class FindingQuerySet(models.QuerySet):
         return self.filter(scan__owner=user)
 
     def visible(self):
-        return self.exclude(triage_state=TriageState.FALSE_POSITIVE)
+        """
+        What the default view shows.
+
+        Two ways a finding leaves it, both reversible and neither a deletion: a
+        human marked it a false positive, or the AI layer suppressed it (only on
+        a confident FALSE_POSITIVE verdict, never on a CRITICAL — see
+        apkaudit.ai.triage.should_suppress). Both are listed in the report's
+        appendix with their reasons.
+        """
+        return self.exclude(triage_state=TriageState.FALSE_POSITIVE).exclude(ai_suppressed=True)
+
+    def with_ai(self):
+        return self.select_related("ai_triage")
 
 
 SEVERITY_ORDER = {"CRITICAL": 5, "HIGH": 4, "MEDIUM": 3, "LOW": 2, "INFO": 1}
@@ -50,6 +62,18 @@ class Finding(models.Model):
     maswe = models.JSONField(default=list)
     cwe = models.JSONField(default=list)
     mastg = models.JSONField(default=list)
+
+    #: Which class of user information the finding concerns (LOCATION, CONTACTS,
+    #: SMS, …), when the engine identified one. Denormalised out of the evidence
+    #: so the list page can facet on it without reading JSON.
+    data_category = models.CharField(max_length=24, blank=True, db_index=True)
+
+    #: Mirrors of the AI assessment (apkaudit.ai.models.AITriage), kept here so
+    #: the findings list can filter and the default view can exclude without a
+    #: join. The assessment itself — reasoning, impact, remediation, provenance —
+    #: lives in its own table and never overwrites anything above.
+    ai_verdict = models.CharField(max_length=16, blank=True, db_index=True)
+    ai_suppressed = models.BooleanField(default=False, db_index=True)
 
     triage_state = models.CharField(max_length=16, choices=TriageState.choices, default=TriageState.OPEN, db_index=True)
     triage_note = models.TextField(blank=True)

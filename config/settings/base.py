@@ -47,6 +47,7 @@ LOCAL_APPS = [
     "apkaudit.projects",
     "apkaudit.scans",
     "apkaudit.findings",
+    "apkaudit.ai",          # app label: ai_engine
     "apkaudit.reporting",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -227,7 +228,24 @@ ANALYSIS = {
         "E3_PRIVACY_FLOW": 600,
     },
 }
+# ---------------------------------------------------------------------------
+# AI triage (L3) — see apkaudit/ai/ and docs/ARCHITECTURE.md §6
+# ---------------------------------------------------------------------------
+# The provider the chain starts at. On failure it degrades anthropic|openai →
+# ollama → null and records why; `null` means rules only, and the report renders
+# complete without any AI section.
 AI_PROVIDER = env("AI_PROVIDER")
+AI_TRIAGE = {
+    # Findings sent per scan, severity first and lowest rule-confidence first
+    # within a severity: a HIGH the engine is unsure about is where a second
+    # opinion is worth paying for.
+    "MAX_FINDINGS": env.int("AI_MAX_FINDINGS", default=40),
+    # Hard ceiling per scan. The run stops at it and reports PARTIAL rather than
+    # quietly spending whatever a 400-finding APK happens to cost.
+    "MAX_TOKENS": env.int("AI_MAX_TOKENS", default=120_000),
+    "MAX_OUTPUT_TOKENS": env.int("AI_MAX_OUTPUT_TOKENS", default=1500),
+    "MIN_SEVERITY": env("AI_MIN_SEVERITY", default="LOW"),
+}
 
 # ---------------------------------------------------------------------------
 # Security headers (hardened further in production.py)

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apkaudit.ai.models import AITriage, AITriageRun
 from apkaudit.findings.models import Finding, TriageState
 from apkaudit.projects.models import Artifact, AuthorisationBasis
 
@@ -20,15 +21,44 @@ class EngineRunSerializer(serializers.ModelSerializer):
         fields = ("engine_id", "name", "status", "duration_s", "finding_count", "flags", "error")
 
 
+class AITriageSerializer(serializers.ModelSerializer):
+    """
+    The assessment, nested read-only under its finding.
+
+    Separate from the finding's own fields on purpose: an API consumer can tell
+    which values a rule produced and which a model wrote, and can ignore this
+    object entirely without losing anything the analyser proved.
+    """
+
+    class Meta:
+        model = AITriage
+        fields = ("verdict", "verdict_confidence", "reasoning", "exploitability", "impact",
+                  "remediation", "remediation_code", "evidence_sufficient", "missing_evidence",
+                  "provider", "model_id", "prompt_version", "served_from_cache", "suppressed",
+                  "injection_suspected", "injection_flags", "created_at")
+        read_only_fields = fields
+
+
+class AITriageRunSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AITriageRun
+        fields = ("status", "provider_requested", "provider_used", "model_id", "prompt_version",
+                  "degradation_reason", "eligible_count", "selected_count", "assessed_count",
+                  "cached_count", "rejected_count", "failed_count", "suppressed_count",
+                  "injection_count", "input_tokens", "output_tokens", "started_at", "finished_at")
+        read_only_fields = fields
+
+
 class ScanSerializer(serializers.ModelSerializer):
     artifact = ArtifactSerializer(read_only=True)
     engine_runs = EngineRunSerializer(many=True, read_only=True)
+    ai_run = AITriageRunSerializer(read_only=True)
 
     class Meta:
         model = Scan
         fields = ("id", "status", "artifact", "decompile", "risk_score", "risk_grade", "summary",
                   "envelope_flags", "metadata", "tool_versions", "error", "created_at", "started_at",
-                  "finished_at", "engine_runs")
+                  "finished_at", "engine_runs", "ai_run")
         read_only_fields = fields
 
 
@@ -46,11 +76,14 @@ class ScanCreateSerializer(serializers.Serializer):
 
 
 class FindingSerializer(serializers.ModelSerializer):
+    ai_triage = AITriageSerializer(read_only=True)
+
     class Meta:
         model = Finding
         fields = ("id", "scan", "engine_id", "rule_id", "title", "severity", "confidence", "attribution",
                   "sdk_name", "description", "remediation", "evidence", "extra", "fingerprint",
-                  "masvs", "maswe", "cwe", "mastg", "triage_state", "triage_note", "triaged_at", "created_at")
+                  "masvs", "maswe", "cwe", "mastg", "data_category", "triage_state", "triage_note",
+                  "triaged_at", "created_at", "ai_verdict", "ai_suppressed", "ai_triage")
         read_only_fields = tuple(f for f in fields if f not in ("triage_state", "triage_note"))
 
 

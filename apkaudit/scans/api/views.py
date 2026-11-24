@@ -31,7 +31,7 @@ class ScanViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Creat
         if getattr(self, "swagger_fake_view", False):
             return Scan.objects.none()
         return (Scan.objects.for_user(self.request.user)
-                .select_related("artifact").prefetch_related("engine_runs"))
+                .select_related("artifact", "ai_run").prefetch_related("engine_runs"))
 
     def get_throttles(self):
         if self.action == "create":
@@ -57,10 +57,16 @@ class ScanViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Creat
     @action(detail=True, methods=["get"])
     def findings(self, request, pk=None):
         scan = self.get_object()
-        qs = Finding.objects.filter(scan=scan)
+        qs = Finding.objects.filter(scan=scan).select_related("ai_triage")
         sev = request.query_params.get("severity")
         if sev:
             qs = qs.filter(severity=sev.upper())
+        verdict = request.query_params.get("ai_verdict")
+        if verdict:
+            qs = qs.filter(ai_verdict=verdict.upper())
+        category = request.query_params.get("data_category")
+        if category:
+            qs = qs.filter(data_category=category.upper())
         page = self.paginate_queryset(qs)
         ser = FindingSerializer(page or qs, many=True)
         return self.get_paginated_response(ser.data) if page is not None else Response(ser.data)
@@ -72,7 +78,7 @@ class FindingViewSet(mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewset
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Finding.objects.none()
-        return Finding.objects.for_user(self.request.user).select_related("scan")
+        return Finding.objects.for_user(self.request.user).select_related("scan", "ai_triage")
 
     def get_serializer_class(self):
         return FindingTriageSerializer if self.action in ("update", "partial_update") else FindingSerializer

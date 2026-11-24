@@ -59,6 +59,17 @@
       </div>
     </div>
 
+    {% if data_categories %}
+    <h3 style="font-size:var(--t-sm);margin:1.75rem 0 .5rem">Qaysi turdagi maʼlumotga tegishli</h3>
+    <table class="split-table">
+      {% for category, count in data_categories %}
+      <tr><th scope="row">{{ category|data_category_label }}</th><td class="n">{{ count }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="small muted" style="margin-top:.5rem">Topilma shu turdagi maʼlumotga tegishli degani —
+      maʼlumot haqiqatda yuborilgani isbotlangani degani emas. Har bir topilmaning dalili alohida koʻrsatilgan.</p>
+    {% endif %}
+
     {% if envelope_flags %}
     <h3 style="font-size:var(--t-sm);margin:1.75rem 0 .5rem">Tahlil chegaralari</h3>
     <ul class="envelope">{% for f in envelope_flags %}<li>{{ f|envelope_label }}</li>{% endfor %}</ul>
@@ -93,6 +104,9 @@
         {% endif %}
         <h4>Qanday tuzatiladi</h4>
         <p>{{ f|t_remediation }}</p>
+        {% if f.assessment %}
+          {% include "findings/_assessment.html" with assessment=f.assessment id=f.pk %}
+        {% endif %}
         {% if f.triage_state != "OPEN" %}<p class="small muted">Koʻrib chiqilgan: {{ f.get_triage_state_display }}{% if f.triage_note %}. {{ f.triage_note }}{% endif %}</p>{% endif %}
       </article>
       {% endfor %}
@@ -114,6 +128,69 @@
     </table>
     <p style="margin-top:1rem">Topilmalar OWASP MASVS 2.1.0 nazoratlariga, MASWE zaifliklariga, CWE identifikatorlariga va mos kelsa MASTG testiga bogʻlangan. Ishonchlilik darajasi statik dalil qanchalik kuchli ekanini bildiradi. Manifestda eʼlon qilingan ruxsat oʻz-oʻzidan hech qachon maʼlumot yigʻish deb hisoblanmaydi: maʼlumotlar oqimi topilmasi uchun maʼlumot oʻqilishi va uni tashqariga yuboradigan kanalga yetib borishi koʻrsatilishi shart.</p>
   </section>
+
+  <section class="report-section">
+    <h2>AI qatlami haqida</h2>
+    {% if ai_run and ai_run.ran %}
+      <p>Topilmalarning bir qismi sunʼiy intellekt bilan izohlangan. AI qatlami topilma yaratmaydi,
+        jiddiylik darajasini oʻzgartirmaydi va dalilni tahrirlamaydi: u qoida natijasini oʻqib,
+        xulosa, taʼsir va tuzatish taklifini yozadi. Hisobotning qolgan qismi AI oʻchirilganda ham
+        aynan shunday boʻladi.</p>
+      <table class="split-table">
+        <tr><th scope="row">Model</th><td>{{ ai_run.model_id|default:"—" }} ({{ ai_run.provider_used }})</td></tr>
+        <tr><th scope="row">Promt versiyasi</th><td>{{ ai_run.prompt_version }}</td></tr>
+        <tr><th scope="row">Baholangan topilmalar</th><td class="n">{{ ai_run.assessed_count }} / {{ ai_run.eligible_count }}</td></tr>
+        <tr><th scope="row">Keshdan olingan</th><td class="n">{{ ai_run.cached_count }}</td></tr>
+        <tr><th scope="row">Sukut boʻyicha yashirilgan</th><td class="n">{{ ai_run.suppressed_count }}</td></tr>
+        {% if ai_run.rejected_count %}<tr><th scope="row">Sxemaga mos kelmagan javoblar</th><td class="n">{{ ai_run.rejected_count }}</td></tr>{% endif %}
+        {% if ai_run.failed_count %}<tr><th scope="row">Bajarilmagan soʻrovlar</th><td class="n">{{ ai_run.failed_count }}</td></tr>{% endif %}
+        <tr><th scope="row">Tokenlar</th><td class="n">{{ ai_run.total_tokens }}</td></tr>
+      </table>
+      {% if ai_run.degradation_reason %}
+        <p class="small muted">Birinchi tanlangan provayder ishlamadi, zaxirasiga oʻtildi: {{ ai_run.degradation_reason }}</p>
+      {% endif %}
+      {% if ai_injection %}
+      <h3 style="font-size:var(--t-sm);margin:1.5rem 0 .5rem">Paketdagi buyruq urinishlari</h3>
+      <p>Quyidagi topilmalarning dalilida tahlilchiga qaratilgan buyruqqa oʻxshash matn bor. Bu matn
+        paketning ichidan chiqqan va modelga maʼlumot sifatida berilgan; javob sxemasi yopiq
+        boʻlgani uchun u xulosaga taʼsir qila olmaydi. Bu — paket haqidagi mustaqil kuzatuv.</p>
+      <table class="split-table">
+        <thead><tr><th scope="col">Qoida</th><th scope="col">Topilma</th><th scope="col">Turi</th></tr></thead>
+        <tbody>
+        {% for f in ai_injection %}
+          <tr><th scope="row" class="mono">{{ f.rule_id }}</th><td>{{ f|t_title }}</td>
+              <td>{{ f.assessment.injection_flags|join:", " }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    {% else %}
+      <p>Bu hisobot faqat deterministik qoidalar va maʼlumot oqimi tahlili natijasidir —
+        AI bahosi {% if ai_run %}{{ ai_run.status|ai_run_status }}{% else %}ishlatilmagan{% endif %}.
+        Hisobotning toʻliqligiga taʼsir qilmaydi: AI qatlami izoh beradi, topilma yaratmaydi.</p>
+    {% endif %}
+  </section>
+
+  {% if ai_suppressed %}
+  <section class="report-section">
+    <h2>AI soxta deb hisoblagan topilmalar</h2>
+    <p>Bu topilmalar asosiy roʻyxatda koʻrsatilmadi, lekin oʻchirilmadi — AI ularni ishonchli
+      ravishda soxta deb baholadi. Kritik darajadagi topilmalar hech qachon bu yoʻl bilan
+      yashirilmaydi. Har biri sababi bilan quyida keltirilgan, shunda oʻquvchi AI xulosasini
+      oʻzi tekshirib koʻra oladi.</p>
+    <table class="split-table">
+      <thead><tr><th scope="col">Qoida</th><th scope="col">Topilma</th><th scope="col">Daraja</th><th scope="col">AI sababi</th></tr></thead>
+      <tbody>
+      {% for f in ai_suppressed %}
+        <tr><th scope="row" class="mono">{{ f.rule_id }}</th>
+            <td><a href="{% url 'findings:detail' f.pk %}">{{ f|t_title }}</a></td>
+            <td>{{ f.severity|severity_label }}</td>
+            <td>{{ f.assessment.reasoning|truncatechars:240 }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
 
   {% if suppressed %}
   <section class="report-section">

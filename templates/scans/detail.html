@@ -47,6 +47,30 @@
       </ul>
     </div>
 
+    {% if ai_run %}
+    <div class="rail-block" id="ai-run">
+      <h2>AI bahosi</h2>
+      {% if ai_run.ran %}
+        <dl class="facts">
+          <dt>Baholandi</dt><dd>{{ ai_run.assessed_count }} / {{ ai_run.selected_count }} ta topilma</dd>
+          {% if ai_run.suppressed_count %}<dt>Yashirildi</dt><dd>{{ ai_run.suppressed_count }} ta soxta deb topildi</dd>{% endif %}
+          {% if ai_run.injection_count %}<dt>Buyruq urinishi</dt><dd>{{ ai_run.injection_count }} ta topilmada</dd>{% endif %}
+          <dt>Model</dt><dd class="mono">{{ ai_run.model_id|default:"—" }}</dd>
+          <dt>Tokenlar</dt><dd>{{ ai_run.total_tokens }}</dd>
+        </dl>
+        {% if ai_run.degradation_reason %}
+          <p class="small muted" style="margin-top:.6rem">Zaxira provayderga oʻtildi: {{ ai_run.degradation_reason }}</p>
+        {% endif %}
+        <p class="small muted" style="margin-top:.6rem">AI topilma yaratmaydi va jiddiylikni oʻzgartirmaydi —
+          faqat qoida natijasini izohlaydi.</p>
+      {% else %}
+        <p class="small muted" style="margin:0">Bu tahlilda AI bahosi {{ ai_run.status|ai_run_status }}.
+          Hisobot AI qatlamisiz ham toʻliq.</p>
+        {% if ai_run.error %}<p class="small muted">{{ ai_run.error|truncatechars:200 }}</p>{% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+
     {% if scan.envelope_flags %}
     <div class="rail-block">
       <h2>Tahlilni nima cheklagan</h2>
@@ -90,12 +114,30 @@
     {% endif %}
 
     <nav class="filters" aria-label="Topilmalarni jiddiylik boʻyicha saralash">
-      <a href="?{% if show_fp %}fp=1{% endif %}" {% if not severity_filter %}aria-current="true"{% endif %}>Hammasi</a>
+      <a href="?{% if show_fp %}fp=1{% endif %}" {% if not severity_filter and not verdict_filter and not category_filter %}aria-current="true"{% endif %}>Hammasi</a>
       {% for s in severities %}
         <a href="?severity={{ s }}{% if show_fp %}&amp;fp=1{% endif %}" {% if severity_filter == s %}aria-current="true"{% endif %}>{% sev_mark s %}{{ s|severity_label }}</a>
       {% endfor %}
-      <a class="toggle" href="?{% if severity_filter %}severity={{ severity_filter }}&amp;{% endif %}{% if not show_fp %}fp=1{% endif %}">{% if show_fp %}Soxtalarni yashirish{% else %}Soxtalarni koʻrsatish{% endif %}</a>
+      <a class="toggle" href="?{% if severity_filter %}severity={{ severity_filter }}&amp;{% endif %}{% if not show_fp %}fp=1{% endif %}">{% if show_fp %}Yashirilganlarni koʻrsatish{% else %}Faqat koʻringanlar{% endif %}</a>
     </nav>
+
+    {% if verdict_facets %}
+    <nav class="filters filters-ai" aria-label="Topilmalarni AI xulosasi boʻyicha saralash">
+      <span class="filter-label">AI xulosasi:</span>
+      {% for f in verdict_facets %}
+        <a href="?verdict={{ f.value }}{% if show_fp %}&amp;fp=1{% endif %}" {% if verdict_filter == f.value %}aria-current="true"{% endif %}>{{ f.value|ai_verdict_label }} <span class="facet-count">{{ f.count }}</span></a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+
+    {% if category_facets %}
+    <nav class="filters filters-ai" aria-label="Topilmalarni maʼlumot turi boʻyicha saralash">
+      <span class="filter-label">Maʼlumot turi:</span>
+      {% for f in category_facets %}
+        <a href="?category={{ f.value }}{% if show_fp %}&amp;fp=1{% endif %}" {% if category_filter == f.value %}aria-current="true"{% endif %}>{{ f.value|data_category_label }} <span class="facet-count">{{ f.count }}</span></a>
+      {% endfor %}
+    </nav>
+    {% endif %}
 
     {% if findings %}
     <ol class="finding-list">
@@ -107,6 +149,9 @@
           <div class="finding-meta">
             {% for label, value in f|subject %}<span>{{ label }}: <span class="mono">{{ value }}</span></span>{% endfor %}
             {% if f.sdk_name %}<span class="tag-sdk">{{ f.sdk_name }} kutubxonasida</span>{% endif %}
+            {% if f.data_category %}<span>{{ f.data_category|data_category_label }}</span>{% endif %}
+            {% if f.ai_verdict %}<span class="tag-ai" data-verdict="{{ f.ai_verdict }}" title="AI xulosasi">{{ f.ai_verdict|ai_verdict_label }}</span>{% endif %}
+            {% if f.ai_suppressed %}<span class="tag-ai">AI yashirgan</span>{% endif %}
             {% if f.triage_state != "OPEN" %}<span>{{ f.get_triage_state_display }}</span>{% endif %}
           </div>
         </div>
@@ -124,22 +169,33 @@
 {% endblock %}
 
 {% block scripts %}
-{% if not scan.is_terminal %}
+{% if not scan.is_terminal or ai_pending %}
 <script>
-  (function poll() {
-    fetch("{% url 'scans:status' scan.pk %}", { credentials: "same-origin" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        d.engines.forEach(function (e) {
-          var li = document.querySelector('[data-engine="' + e.id + '"]');
-          if (!li) return;
-          li.setAttribute("data-state", e.status);
-          li.querySelector(".run-count").textContent = e.findings;
-          li.querySelector(".run-time").textContent = e.duration ? e.duration.toFixed(2) + " s" : "";
-        });
-        if (d.terminal) location.reload(); else setTimeout(poll, 1500);
-      })
-      .catch(function () { setTimeout(poll, 4000); });
+  /* Two phases, one poller. While the engines run, the per-engine rows update in
+     place. Once the scan is terminal the page reloads — and if the AI pass is
+     still queued (it runs after the scan completes, on its own worker), polling
+     continues until it reports, so the findings do not visibly gain a column a
+     minute after the reader thought the page was done. */
+  (function () {
+    var scanTerminal = {% if scan.is_terminal %}true{% else %}false{% endif %};
+    (function poll() {
+      fetch("{% url 'scans:status' scan.pk %}", { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          (d.engines || []).forEach(function (e) {
+            var li = document.querySelector('[data-engine="' + e.id + '"]');
+            if (!li) return;
+            li.setAttribute("data-state", e.status);
+            li.querySelector(".run-count").textContent = e.findings;
+            li.querySelector(".run-time").textContent = e.duration ? e.duration.toFixed(2) + " s" : "";
+          });
+          var aiPending = d.ai && d.ai.pending;
+          if (d.terminal && !scanTerminal) { location.reload(); return; }
+          if (scanTerminal && !aiPending) { location.reload(); return; }
+          setTimeout(poll, scanTerminal ? 3000 : 1500);
+        })
+        .catch(function () { setTimeout(poll, 5000); });
+    })();
   })();
 </script>
 {% endif %}
