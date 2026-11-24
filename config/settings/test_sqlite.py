@@ -11,6 +11,11 @@ portable `JSONField` and every index is a plain B-tree. Where that stops being
 true — a GIN index on evidence, say — this file is where it shows up, as a
 failure on the next run rather than as a surprise in production.
 
+**It is not a substitute for the PostgreSQL run.** SQLite does not enforce
+`max_length`, so a value too long for a column passes here and fails in
+production; it is also laxer about types and about constraint timing. CI runs
+both, and anything about to be released should be checked on `config.settings.test`.
+
     DJANGO_SETTINGS_MODULE=config.settings.test_sqlite pytest tests
 """
 from .test import *  # noqa: F401,F403

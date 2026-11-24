@@ -82,7 +82,10 @@ def make_finding(scan, *, rule_id="M01_DEBUGGABLE", severity="HIGH", confidence=
         confidence=confidence, description="desc", remediation="fix", masvs=["MASVS-RESILIENCE-1"],
         cwe=[489], evidence=[{"kind": "MANIFEST_NODE", "locator": "AndroidManifest.xml",
                               "summary": "android:debuggable=true", "detail": {"attribute": "debuggable"}}],
-        fingerprint=f"fp-{rule_id}-{severity}",
+        # Finding.fingerprint is varchar(24) — the engines store a truncated
+        # SHA-256 there. PostgreSQL rejects anything longer while SQLite accepts
+        # it silently, so the test data stays inside the real limit.
+        fingerprint=f"fp-{rule_id}-{severity}"[:24],
     )
     defaults.update(kwargs)
     return Finding.objects.create(scan=scan, rule_id=rule_id, **defaults)

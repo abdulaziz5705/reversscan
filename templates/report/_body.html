@@ -1,8 +1,10 @@
 {% load amas %}
-{# The report body, shared by the web page (report.html) and the standalone
-   document used for PDF and archived HTML (pdf.html). One source, so a printed
-   audit report can never say something the screen does not.
-   `standalone` is true when there is no server behind the document. #}
+{% comment %}
+  The report body, shared by the web page (report.html) and the standalone
+  document used for PDF and archived HTML (pdf.html). One source, so a printed
+  audit report can never say something the screen does not.
+  `standalone` is true when there is no server behind the document.
+{% endcomment %}
 <article class="report">
   <header class="report-cover">
     <p class="doc-kind">Xavfsizlik auditi hisoboti</p>

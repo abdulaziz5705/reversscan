@@ -1,15 +1,23 @@
 {% load amas %}<!doctype html>
-{# The standalone audit document: the source for the PDF and for a saved HTML
-   report. It extends nothing and loads nothing — no navigation, no theme
-   toggle, no web font, no external stylesheet — because WeasyPrint runs in a
-   container with no network route, and because an archived report must still
-   render correctly years from now on a machine that cannot reach this server.
-   The stylesheet is inlined by apkaudit.reporting.pdf.render_html. #}
+{% comment %}
+  The standalone audit document: the source for the PDF and for a saved HTML
+  report. It extends nothing and loads nothing — no navigation, no theme toggle,
+  no web font, no external stylesheet — because WeasyPrint runs in a container
+  with no network route, and because an archived report must still render
+  correctly years from now on a machine that cannot reach this server. The
+  stylesheet is inlined by apkaudit.reporting.pdf.render_html.
+{% endcomment %}
 <html lang="uz">
 <head>
 <meta charset="utf-8">
 <title>Xavfsizlik auditi hisoboti — {{ artifact.package_name|default:artifact.label }}</title>
-<style>{{ print_css }}</style>
+{% comment %}
+  `safe` because this is the project's own stylesheet read off disk, never
+  anything from an APK or a user. Without it the autoescaper turns every
+  font-family quote into &quot; and WeasyPrint drops the whole declaration —
+  which is how the first PDF came out in a fallback font.
+{% endcomment %}
+<style>{{ print_css|safe }}</style>
 </head>
 <body>
 <div class="doc">

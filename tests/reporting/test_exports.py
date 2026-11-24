@@ -283,6 +283,25 @@ def test_the_standalone_document_contains_the_findings_and_the_ai_block(scan):
     assert "Sunʼiy intellekt tomonidan yozilgan" in html
 
 
+@pytest.mark.parametrize("fmt", ["html"])
+def test_no_template_comment_leaks_into_the_document(scan, fmt):
+    """
+    Django's `{# … #}` is a *single-line* comment; a multi-line one is not a
+    comment at all and is emitted as text. Two of them shipped that way and
+    printed their own explanation into the middle of the PDF, which is how this
+    test came to exist.
+    """
+    html = store.render(scan, fmt).decode()
+    for marker in ("{#", "#}", "{% comment", "endcomment", "{{", "{%"):
+        assert marker not in html, f"{marker!r} survived into the rendered document"
+
+
+def test_no_template_comment_leaks_into_the_report_page(client, scan, settings):
+    settings.OPEN_ACCESS = True
+    body = client.get(reverse("scans:report", args=[scan.pk])).content.decode()
+    assert "{#" not in body and "{% comment" not in body
+
+
 def test_the_standalone_document_has_no_links_to_this_server(scan):
     """In a PDF a link to /findings/3/ points at a server the reader may not have."""
     html = store.render(scan, ReportFormat.HTML).decode()

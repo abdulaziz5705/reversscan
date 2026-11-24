@@ -1,7 +1,9 @@
 {% load amas %}
-{# The AI block. Labelled as AI-generated wherever it appears, because a reader
-   must always be able to tell which parts of a report are proved and which are
-   judged. Nothing in here is an input to severity or to the risk score. #}
+{% comment %}
+  The AI block. Labelled as AI-generated wherever it appears, because a reader
+  must always be able to tell which parts of a report are proved and which are
+  judged. Nothing in here is an input to severity or to the risk score.
+{% endcomment %}
 <section class="assessment" aria-labelledby="assessment-{{ id|default:'main' }}">
   <div class="assessment-head">
     <h2 id="assessment-{{ id|default:'main' }}">AI bahosi</h2>
