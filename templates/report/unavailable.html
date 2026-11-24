@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}PDF tayyorlanmadi{% endblock %}
+{% block content %}
+<div class="prose">
+  <h1 style="font-size:var(--t-xl)">PDF bu muhitda tayyorlanmadi</h1>
+  <p>PDF yaratish uchun WeasyPrint va uning Pango/HarfBuzz kutubxonalari kerak. Ular loyihaning
+    Docker tasvirida bor, bu muhitda esa yoʻq. Hisobotning oʻzi toʻliq — uni brauzerdan
+    “Chop etish → PDF saqlash” bilan ham olishingiz mumkin.</p>
+  <p class="small muted mono">{{ reason }}</p>
+  <p>
+    <a class="btn btn-quiet" href="{% url 'scans:report' scan.pk %}">Hisobotni ochish</a>
+    <a class="btn btn-quiet" href="{% url 'scans:report_file' scan.pk 'html' %}">HTML fayl sifatida yuklab olish</a>
+  </p>
+</div>
+{% endblock %}

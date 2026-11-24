@@ -1,0 +1,256 @@
+/* =============================================================================
+   AMAS — print stylesheet for the standalone audit document (PDF and saved HTML)
+
+   Written for paper, not for a screen that happens to be printing. It is a
+   separate file from app.css because the two have different jobs: app.css styles
+   an interface with hover states, sticky rails and a dark mode, and none of that
+   means anything on A4.
+
+   Constraints this file works within:
+     * WeasyPrint, not a browser. CSS grid support is partial, so every layout
+       here is block or table. Flexbox is used only where a fallback to block
+       would still read correctly.
+     * No network. The analysis container cannot fetch a font, so the stack is
+       whatever the image has — DejaVu, which covers the Uzbek Latin diacritics
+       (oʻ, gʻ, ʼ) that a narrower font would drop.
+     * Greyscale-safe. A printed report may be photocopied, so severity is
+       carried by the labelled mark and the text, never by colour alone.
+   ========================================================================== */
+
+@page {
+  size: A4;
+  margin: 18mm 16mm 20mm;
+
+  @top-left {
+    content: "AMAS — Android ilovalar xavfsizligi auditi";
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #666;
+  }
+  @bottom-right {
+    /* A page number matters in a document people print, sign and file. */
+    content: counter(page) " / " counter(pages);
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #666;
+  }
+  @bottom-left {
+    content: "Statik tahlil — paket ishga tushirilmagan";
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #666;
+  }
+}
+
+/* The cover page carries the title block, so it needs no running header. */
+@page :first {
+  @top-left { content: ""; }
+}
+
+:root {
+  --ink: #111111;
+  --ink-2: #333333;
+  --ink-3: #666666;
+  --rule: #cccccc;
+  --rule-strong: #999999;
+  --sunk: #f4f4f4;
+  --surface: #ffffff;
+  --accent: #000000;
+  --accent-wash: #f6f7fb;
+  --sev-critical: #8c0e26;
+  --sev-high: #b44616;
+  --sev-medium: #8a6400;
+  --sev-low: #555555;
+  --sev-info: #888888;
+  --font-sans: "DejaVu Sans", "Public Sans", sans-serif;
+  --font-mono: "DejaVu Sans Mono", "IBM Plex Mono", monospace;
+  --t-xs: 7.5pt;
+  --t-sm: 8.5pt;
+  --t-base: 9.5pt;
+  --t-md: 11pt;
+  --t-lg: 14pt;
+  --t-xl: 20pt;
+  --t-2xl: 26pt;
+  --radius-s: 2px;
+  --radius-m: 3px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--t-base);
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4 { margin: 0; font-weight: 700; line-height: 1.25; }
+p { margin: 0 0 0.5em; }
+a { color: var(--ink); text-decoration: none; }
+strong { font-weight: 700; }
+.muted, .small { color: var(--ink-3); }
+.small { font-size: var(--t-sm); }
+.mono, .hash, .loc, code { font-family: var(--font-mono); font-size: var(--t-xs); word-break: break-all; }
+.no-print, .report-actions, .feedback { display: none !important; }
+
+/* -- cover ---------------------------------------------------------------- */
+.report-cover { padding-bottom: 8mm; margin-bottom: 8mm; border-bottom: 1.5pt solid var(--ink); }
+.report-cover .doc-kind { font-size: var(--t-sm); color: var(--ink-3); letter-spacing: 0.08em; text-transform: uppercase; }
+.report-cover h1 { font-size: var(--t-2xl); letter-spacing: -0.02em; margin: 2mm 0 1mm; }
+.report-cover .app-pkg { font-family: var(--font-mono); font-size: var(--t-sm); color: var(--ink-2); margin-bottom: 5mm; }
+
+/* dl as a two-column table without grid, which WeasyPrint handles unevenly. */
+.facts { margin: 0; font-size: var(--t-sm); }
+.facts dt { float: left; clear: left; width: 34mm; color: var(--ink-3); padding: 0.6mm 0; }
+.facts dd { margin: 0 0 0 36mm; padding: 0.6mm 0; }
+.facts::after { content: ""; display: table; clear: both; }
+.facts .hash { font-size: var(--t-xs); }
+
+/* -- sections ------------------------------------------------------------- */
+.report-section { margin-top: 8mm; }
+.report-section > h2 {
+  font-size: var(--t-lg); padding-bottom: 1.5mm; margin-bottom: 4mm;
+  border-bottom: 0.5pt solid var(--rule);
+  /* A heading alone at the foot of a page is the most common ugly break. */
+  break-after: avoid;
+}
+.report-section h3 { font-size: var(--t-sm); margin-bottom: 2mm; break-after: avoid; }
+.report-section h4 { font-size: var(--t-sm); margin: 3mm 0 1mm; break-after: avoid; }
+
+/* The two-up summary blocks: side by side when there is room, stacked if not. */
+.summary-grid { display: flex; gap: 8mm; align-items: flex-start; }
+.summary-grid > div { flex: 1 1 0; min-width: 0; }
+
+/* -- verdict scale -------------------------------------------------------- */
+.grade-scale { display: table; width: 100%; border-spacing: 1mm 0; margin-bottom: 3mm; }
+.grade-scale span {
+  display: table-cell; width: 20%; text-align: center; vertical-align: middle;
+  height: 9mm; border: 0.5pt solid var(--rule); background: var(--sunk);
+  color: var(--ink-3); font-weight: 700; font-size: var(--t-md);
+}
+.grade-scale span[aria-current="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.grade-caption { font-size: var(--t-sm); color: var(--ink-2); }
+
+/* -- tables --------------------------------------------------------------- */
+.split-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.split-table th, .split-table td {
+  text-align: left; padding: 1.2mm 0; border-bottom: 0.5pt solid var(--rule); font-weight: 400;
+  vertical-align: top;
+}
+.split-table thead th { font-weight: 700; border-bottom: 0.8pt solid var(--rule-strong); }
+.split-table td.n, .split-table th.n { text-align: right; font-weight: 700; }
+.split-table th .code-id { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--ink-3); margin-right: 1.5mm; }
+
+/* -- severity distribution ------------------------------------------------ */
+.distribution { width: 100%; border-collapse: separate; border-spacing: 0 0.6mm; margin-bottom: 4mm; }
+.distribution th { text-align: left; font-weight: 400; width: 28mm; padding-right: 3mm; font-size: var(--t-sm); }
+.distribution td.bar-cell { width: auto; }
+.distribution td.count { text-align: right; padding-left: 3mm; width: 10mm; font-weight: 700; }
+.bar-track { height: 3.6mm; background: #fff; }
+.bar { height: 3.6mm; min-width: 0.4mm; background: var(--sev-info); }
+.bar[data-sev="CRITICAL"] { background: var(--sev-critical); }
+.bar[data-sev="HIGH"] { background: var(--sev-high); }
+.bar[data-sev="MEDIUM"] { background: var(--sev-medium); }
+.bar[data-sev="LOW"] { background: var(--sev-low); }
+.bar[data-sev="INFO"] { background: var(--sev-info); }
+.bar[data-zero] { background: var(--rule); }
+
+/* -- severity marks ------------------------------------------------------- */
+.sev { display: inline-block; font-size: var(--t-sm); white-space: nowrap; }
+.sev-mark { vertical-align: -0.1em; margin-right: 1mm; }
+.sev-critical { color: var(--sev-critical); }
+.sev-high { color: var(--sev-high); }
+.sev-medium { color: var(--sev-medium); }
+.sev-low { color: var(--sev-low); }
+.sev-info { color: var(--sev-info); }
+.sev .sev-label { color: var(--ink); font-weight: 700; }
+
+/* -- findings ------------------------------------------------------------- */
+.report-finding {
+  padding: 4mm 0; border-top: 0.5pt solid var(--rule);
+  /* A finding split across a page boundary separates evidence from its claim. */
+  break-inside: avoid;
+}
+.report-finding:first-of-type { border-top: 0; }
+.report-finding h3 { font-size: var(--t-md); margin: 1.5mm 0 1mm; }
+.report-finding p { color: var(--ink-2); font-size: var(--t-sm); }
+.finding-meta { font-size: var(--t-xs); color: var(--ink-3); margin-top: 1mm; }
+.finding-meta span { margin-right: 4mm; }
+.finding-meta .rule-id { font-family: var(--font-mono); }
+.evidence { list-style: none; margin: 1mm 0 0; padding: 0; font-size: var(--t-xs); }
+.evidence li { padding: 0.6mm 0; }
+.evidence .loc { color: var(--ink-2); }
+.envelope { list-style: none; margin: 0; padding: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.envelope li { padding: 0.6mm 0 0.6mm 4mm; position: relative; }
+.envelope li::before { content: "—"; position: absolute; left: 0; color: var(--ink-3); }
+
+pre.code, .code {
+  margin: 1.5mm 0 0; padding: 2mm 2.5mm; background: var(--sunk);
+  border: 0.5pt solid var(--rule); font-family: var(--font-mono); font-size: var(--t-xs);
+  line-height: 1.45; white-space: pre-wrap; word-break: break-all; break-inside: avoid;
+}
+
+/* -- the evidence trail --------------------------------------------------- */
+/* On screen this is a drawn path with a connecting rule and animated nodes. On
+   paper it is a numbered list of steps: the same information, no decoration
+   that a printer would turn into grey mush. */
+.trail {
+  margin: 2.5mm 0 0; padding: 3mm; background: var(--surface);
+  border: 0.5pt solid var(--rule-strong); break-inside: avoid;
+}
+.trail-head h2, .trail h2 { font-size: var(--t-sm); margin-bottom: 1.5mm; }
+.trail-ends { font-size: var(--t-sm); margin-bottom: 2mm; }
+.trail-ends > div { display: inline-block; vertical-align: middle; max-width: 45%; }
+.trail-ends .end-role { display: block; font-size: var(--t-xs); color: var(--ink-3); }
+.trail-ends .end-value { font-weight: 700; }
+.trail-ends .end-arrow { display: inline-block; width: 10mm; margin: 0 2mm; vertical-align: middle; }
+.trail-steps { list-style: decimal; margin: 0; padding-left: 6mm; }
+.trail-step { padding: 0.5mm 0; }
+.trail-node { display: none; }
+.trail-role { display: inline-block; font-size: var(--t-xs); color: var(--ink-3); margin-right: 2mm; }
+.trail-code { font-family: var(--font-mono); font-size: var(--t-xs); word-break: break-all; }
+.trail-proof { font-size: var(--t-xs); color: var(--ink-2); margin: 2mm 0 0; }
+/* Bytecode highlighting is colour on screen; in print the tokens carry no
+   colour at all, so nothing depends on it. */
+[class^="bc-"] { color: inherit; }
+
+/* -- the AI block --------------------------------------------------------- */
+/* Kept visually distinct on paper too, by rule rather than tint: a reader of a
+   photocopy must still be able to tell a model's words from a rule's. */
+.assessment {
+  margin: 3mm 0 0; padding: 2.5mm 3mm; background: var(--accent-wash);
+  border: 0.5pt solid var(--rule); border-left: 1.5pt solid var(--ink);
+  break-inside: avoid;
+}
+.assessment-head h2 { display: inline; font-size: var(--t-sm); }
+.assessment-tag {
+  margin-left: 2mm; font-size: var(--t-xs); color: var(--ink-3);
+  border: 0.5pt solid var(--rule-strong); border-radius: 6pt; padding: 0 1.5mm;
+}
+.assessment-verdict { margin-top: 2mm; }
+.assessment-verdict .verdict-name { font-size: var(--t-md); font-weight: 700; margin-right: 3mm; }
+.assessment-verdict .verdict-confidence, .assessment-verdict .verdict-flag { font-size: var(--t-xs); color: var(--ink-3); }
+.assessment-verdict .verdict-flag { border: 0.5pt solid var(--rule-strong); padding: 0 1.5mm; margin-left: 2mm; }
+.assessment-hint { font-size: var(--t-xs); color: var(--ink-3); margin: 0.5mm 0 0; }
+.assessment-warning {
+  margin: 2mm 0 0; padding: 2mm; font-size: var(--t-sm); background: #fff;
+  border: 0.5pt solid var(--rule-strong);
+}
+.assessment-body { margin: 2.5mm 0 0; font-size: var(--t-sm); }
+.assessment-body dt { color: var(--ink-3); font-size: var(--t-xs); margin-top: 2mm; }
+.assessment-body dd { margin: 0; color: var(--ink-2); }
+.assessment-gap { margin-top: 2mm; font-size: var(--t-sm); }
+.assessment-gap ul { margin: 1mm 0 0; padding-left: 5mm; }
+.assessment-provenance {
+  margin: 2.5mm 0 0; padding-top: 1.5mm; border-top: 0.5pt solid var(--rule);
+  font-family: var(--font-mono); font-size: var(--t-xs); color: var(--ink-3);
+}
+
+/* -- document footer ------------------------------------------------------ */
+.doc-footer {
+  margin-top: 10mm; padding-top: 3mm; border-top: 0.5pt solid var(--rule);
+  font-size: var(--t-xs); color: var(--ink-3);
+}

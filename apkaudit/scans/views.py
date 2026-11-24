@@ -1,17 +1,23 @@
+import logging
+
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Count
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, render
 
-from apkaudit.access import access_required
+from apkaudit.access import access_required, acting_user
 from apkaudit.ai.schemas import VERDICTS
 from apkaudit.findings.models import Finding
 from apkaudit.findings.presentation import severity_distribution
 from apkaudit.reporting.html import report_context
+from apkaudit.reporting.models import ReportFormat
+from apkaudit.reporting.pdf import PdfUnavailable
+from apkaudit.reporting.store import get_or_build
 
 from .models import Scan, ScanStatus
 
+log = logging.getLogger(__name__)
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")
 
 
@@ -127,3 +133,36 @@ def scan_status(request, pk: int):
 def scan_report(request, pk: int):
     scan = get_object_or_404(Scan.objects.for_user(request.user).select_related("artifact"), pk=pk)
     return render(request, "report/report.html", report_context(scan))
+
+
+@access_required
+def scan_report_file(request, pk: int, fmt: str):
+    """
+    Download the report as a file: PDF, standalone HTML, SARIF or JSON.
+
+    Served by this view rather than from a static path because report files live
+    under VAR_DIR, outside anything the web server exposes — the same rule that
+    keeps uploaded APKs unreachable. Access is checked here, the bytes are
+    streamed, and the checksum is published in a header so a recipient can verify
+    the document they were sent.
+    """
+    scan = get_object_or_404(Scan.objects.for_user(request.user).select_related("artifact"), pk=pk)
+    if fmt not in ReportFormat.values:
+        raise Http404("unknown report format")
+    if not scan.is_terminal:
+        return HttpResponseBadRequest("Tahlil tugamagan — hisobot hali tayyor emas.")
+
+    try:
+        report = get_or_build(scan, fmt, actor=acting_user(request))
+    except PdfUnavailable as exc:
+        log.warning("PDF unavailable for scan %s: %s", pk, exc)
+        # 503, not 500: the request was fine and the same request will work in a
+        # correctly provisioned environment.
+        return render(request, "report/unavailable.html",
+                      {"scan": scan, "reason": str(exc)}, status=503)
+
+    response = FileResponse(report.path.open("rb"), content_type=report.content_type,
+                            as_attachment=True, filename=report.download_name)
+    response["X-Report-SHA256"] = report.sha256
+    response["Content-Length"] = str(report.size_bytes)
+    return response

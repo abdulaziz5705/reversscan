@@ -1,0 +1,203 @@
+{% load amas %}
+{# The report body, shared by the web page (report.html) and the standalone
+   document used for PDF and archived HTML (pdf.html). One source, so a printed
+   audit report can never say something the screen does not.
+   `standalone` is true when there is no server behind the document. #}
+<article class="report">
+  <header class="report-cover">
+    <p class="doc-kind">Xavfsizlik auditi hisoboti</p>
+    <h1>{{ artifact.label }}</h1>
+    <p class="app-pkg">{{ artifact.package_name }}</p>
+    <dl class="facts">
+      <dt>Versiya</dt><dd>{{ artifact.version_name|default:"—" }} (kod {{ artifact.version_code|default:"?" }})</dd>
+      <dt>SHA-256</dt><dd class="hash">{{ artifact.sha256 }}</dd>
+      <dt>Tahlil sanasi</dt><dd>{{ scan.finished_at|date:"j E Y, H:i" }}</dd>
+      <dt>Vositalar</dt><dd>AMAS qoidalar toʻplami {{ tool_versions.rule_pack }}, androguard {{ tool_versions.androguard }}</dd>
+      <dt>Ruxsat asosi</dt><dd>{{ artifact.get_authorisation_basis_display }}{% if artifact.authorisation_note %} ({{ artifact.authorisation_note }}){% endif %}. Bayonot sanasi: {{ artifact.authorisation_attested_at|date:"j E Y, H:i" }}.</dd>
+    </dl>
+  </header>
+
+  <section class="report-section">
+    <h2>Xulosa</h2>
+    <div class="summary-grid">
+      <div>{% grade_scale scan.risk_grade scan.risk_score %}</div>
+      <div>
+        <table class="distribution" aria-label="Topilmalar jiddiylik darajasi boʻyicha">
+          <tbody>
+          {% for row in distribution %}
+            <tr>
+              <th scope="row">{% sev row.severity %}</th>
+              <td class="bar-cell"><div class="bar-track"><div class="bar" data-sev="{{ row.severity }}" {% if not row.count %}data-zero{% endif %} style="width: {{ row.width }}%"></div></div></td>
+              <td class="count" {% if not row.count %}data-zero{% endif %}>{{ row.count }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="summary-grid" style="margin-top:1rem">
+      <div>
+        <h3 style="font-size:var(--t-sm);margin-bottom:.5rem">Topilmalar qayerda</h3>
+        <table class="split-table">
+          <tr><th scope="row">Ilovaning oʻz kodida</th><td class="n">{{ app_vs_sdk.APP_CODE }}</td></tr>
+          <tr><th scope="row">Ulangan kutubxonalarda</th><td class="n">{{ app_vs_sdk.THIRD_PARTY_SDK }}</td></tr>
+          {% if app_vs_sdk.UNKNOWN %}<tr><th scope="row">Aniq emas</th><td class="n">{{ app_vs_sdk.UNKNOWN }}</td></tr>{% endif %}
+        </table>
+      </div>
+      <div>
+        <h3 style="font-size:var(--t-sm);margin-bottom:.5rem">OWASP MASVS sohalari boʻyicha</h3>
+        <table class="split-table">
+          {% for r in masvs_rows %}{% if r.count %}
+          <tr><th scope="row"><span class="code-id">{{ r.group }}</span>{{ r.title }}</th><td class="n">{{ r.count }}</td></tr>
+          {% endif %}{% endfor %}
+        </table>
+      </div>
+    </div>
+
+    {% if data_categories %}
+    <h3 style="font-size:var(--t-sm);margin:1.75rem 0 .5rem">Qaysi turdagi maʼlumotga tegishli</h3>
+    <table class="split-table">
+      {% for category, count in data_categories %}
+      <tr><th scope="row">{{ category|data_category_label }}</th><td class="n">{{ count }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="small muted" style="margin-top:.5rem">Topilma shu turdagi maʼlumotga tegishli degani —
+      maʼlumot haqiqatda yuborilgani isbotlangani degani emas. Har bir topilmaning dalili alohida koʻrsatilgan.</p>
+    {% endif %}
+
+    {% if envelope_flags %}
+    <h3 style="font-size:var(--t-sm);margin:1.75rem 0 .5rem">Tahlil chegaralari</h3>
+    <ul class="envelope">{% for f in envelope_flags %}<li>{{ f|envelope_label }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+
+  <section class="report-section">
+    <h2>Topilmalar</h2>
+    {% for sev_name in severities %}
+      {% for f in by_severity|dict_get:sev_name %}
+      <article class="report-finding" id="f{{ f.pk }}">
+        {% sev f.severity %}
+        <h3>{{ f|t_title }}</h3>
+        <div class="finding-meta">
+          <span class="rule-id">{{ f.rule_id }}</span>
+          <span class="confidence">Ishonchlilik: <strong>{{ f.confidence|confidence_label }}</strong></span>
+          {% if f.sdk_name %}<span>{{ f.sdk_name }} kutubxonasida</span>{% endif %}
+          {% if f.masvs %}<span>{{ f.masvs|join:", " }}</span>{% endif %}
+          {% if f.cwe %}<span>CWE-{{ f.cwe|join:", CWE-" }}</span>{% endif %}
+        </div>
+        {% with subj=f|subject %}{% if subj %}
+        <dl class="facts" style="margin-top:.6rem">{% for label, value in subj %}<dt>{{ label }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
+        {% endif %}{% endwith %}
+        <p style="margin-top:.75rem">{{ f|t_description }}</p>
+        {% if f.trail %}
+          {% include "findings/_trail.html" with trail=f.trail trail_id=f.pk %}
+        {% else %}
+          <h4>Dalil</h4>
+          <ul class="evidence">
+            {% for e in f.evidence %}<li><span class="loc">{{ e.locator }}</span></li>{% endfor %}
+          </ul>
+        {% endif %}
+        <h4>Qanday tuzatiladi</h4>
+        <p>{{ f|t_remediation }}</p>
+        {% if f.assessment %}
+          {% include "findings/_assessment.html" with assessment=f.assessment id=f.pk %}
+        {% endif %}
+        {% if f.triage_state != "OPEN" %}<p class="small muted">Koʻrib chiqilgan: {{ f.get_triage_state_display }}{% if f.triage_note %}. {{ f.triage_note }}{% endif %}</p>{% endif %}
+      </article>
+      {% endfor %}
+    {% empty %}
+      <p>Topilma yoʻq.</p>
+    {% endfor %}
+  </section>
+
+  <section class="report-section">
+    <h2>Metodologiya</h2>
+    <p>Paketning statik tahlili: hech narsa ishga tushirilmagan. Har bir tekshiruv vaqt chegarasi bilan bajarilgan; vaqti tugagan tekshiruv natijalardan voz kechmasdan, qisman natijalarini qaytaradi.</p>
+    <table class="split-table">
+      <thead><tr><th scope="col">Tekshiruv</th><th scope="col">Natija</th><th scope="col" class="n">Vaqt</th><th scope="col" class="n">Topilmalar</th></tr></thead>
+      <tbody>
+      {% for r in engine_runs %}
+        <tr><th scope="row">{{ r.engine_id|engine_name:r.name }}</th><td>{{ r.status|run_status|capfirst }}</td><td class="n">{{ r.duration_s|floatformat:2 }} s</td><td class="n">{{ r.finding_count }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p style="margin-top:1rem">Topilmalar OWASP MASVS 2.1.0 nazoratlariga, MASWE zaifliklariga, CWE identifikatorlariga va mos kelsa MASTG testiga bogʻlangan. Ishonchlilik darajasi statik dalil qanchalik kuchli ekanini bildiradi. Manifestda eʼlon qilingan ruxsat oʻz-oʻzidan hech qachon maʼlumot yigʻish deb hisoblanmaydi: maʼlumotlar oqimi topilmasi uchun maʼlumot oʻqilishi va uni tashqariga yuboradigan kanalga yetib borishi koʻrsatilishi shart.</p>
+  </section>
+
+  <section class="report-section">
+    <h2>AI qatlami haqida</h2>
+    {% if ai_run and ai_run.ran %}
+      <p>Topilmalarning bir qismi sunʼiy intellekt bilan izohlangan. AI qatlami topilma yaratmaydi,
+        jiddiylik darajasini oʻzgartirmaydi va dalilni tahrirlamaydi: u qoida natijasini oʻqib,
+        xulosa, taʼsir va tuzatish taklifini yozadi. Hisobotning qolgan qismi AI oʻchirilganda ham
+        aynan shunday boʻladi.</p>
+      <table class="split-table">
+        <tr><th scope="row">Model</th><td>{{ ai_run.model_id|default:"—" }} ({{ ai_run.provider_used }})</td></tr>
+        <tr><th scope="row">Promt versiyasi</th><td>{{ ai_run.prompt_version }}</td></tr>
+        <tr><th scope="row">Baholangan topilmalar</th><td class="n">{{ ai_run.assessed_count }} / {{ ai_run.eligible_count }}</td></tr>
+        <tr><th scope="row">Keshdan olingan</th><td class="n">{{ ai_run.cached_count }}</td></tr>
+        <tr><th scope="row">Sukut boʻyicha yashirilgan</th><td class="n">{{ ai_run.suppressed_count }}</td></tr>
+        {% if ai_run.rejected_count %}<tr><th scope="row">Sxemaga mos kelmagan javoblar</th><td class="n">{{ ai_run.rejected_count }}</td></tr>{% endif %}
+        {% if ai_run.failed_count %}<tr><th scope="row">Bajarilmagan soʻrovlar</th><td class="n">{{ ai_run.failed_count }}</td></tr>{% endif %}
+        <tr><th scope="row">Tokenlar</th><td class="n">{{ ai_run.total_tokens }}</td></tr>
+      </table>
+      {% if ai_run.degradation_reason %}
+        <p class="small muted">Birinchi tanlangan provayder ishlamadi, zaxirasiga oʻtildi: {{ ai_run.degradation_reason }}</p>
+      {% endif %}
+      {% if ai_injection %}
+      <h3 style="font-size:var(--t-sm);margin:1.5rem 0 .5rem">Paketdagi buyruq urinishlari</h3>
+      <p>Quyidagi topilmalarning dalilida tahlilchiga qaratilgan buyruqqa oʻxshash matn bor. Bu matn
+        paketning ichidan chiqqan va modelga maʼlumot sifatida berilgan; javob sxemasi yopiq
+        boʻlgani uchun u xulosaga taʼsir qila olmaydi. Bu — paket haqidagi mustaqil kuzatuv.</p>
+      <table class="split-table">
+        <thead><tr><th scope="col">Qoida</th><th scope="col">Topilma</th><th scope="col">Turi</th></tr></thead>
+        <tbody>
+        {% for f in ai_injection %}
+          <tr><th scope="row" class="mono">{{ f.rule_id }}</th><td>{{ f|t_title }}</td>
+              <td>{{ f.assessment.injection_flags|join:", " }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    {% else %}
+      <p>Bu hisobot faqat deterministik qoidalar va maʼlumot oqimi tahlili natijasidir —
+        AI bahosi {% if ai_run %}{{ ai_run.status|ai_run_status }}{% else %}ishlatilmagan{% endif %}.
+        Hisobotning toʻliqligiga taʼsir qilmaydi: AI qatlami izoh beradi, topilma yaratmaydi.</p>
+    {% endif %}
+  </section>
+
+  {% if ai_suppressed %}
+  <section class="report-section">
+    <h2>AI soxta deb hisoblagan topilmalar</h2>
+    <p>Bu topilmalar asosiy roʻyxatda koʻrsatilmadi, lekin oʻchirilmadi — AI ularni ishonchli
+      ravishda soxta deb baholadi. Kritik darajadagi topilmalar hech qachon bu yoʻl bilan
+      yashirilmaydi. Har biri sababi bilan quyida keltirilgan, shunda oʻquvchi AI xulosasini
+      oʻzi tekshirib koʻra oladi.</p>
+    <table class="split-table">
+      <thead><tr><th scope="col">Qoida</th><th scope="col">Topilma</th><th scope="col">Daraja</th><th scope="col">AI sababi</th></tr></thead>
+      <tbody>
+      {% for f in ai_suppressed %}
+        <tr><th scope="row" class="mono">{{ f.rule_id }}</th>
+            <td>{% if standalone %}{{ f|t_title }}{% else %}<a href="{% url 'findings:detail' f.pk %}">{{ f|t_title }}</a>{% endif %}</td>
+            <td>{{ f.severity|severity_label }}</td>
+            <td>{{ f.assessment.reasoning|truncatechars:240 }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if suppressed %}
+  <section class="report-section">
+    <h2>Rad etilgan topilmalar</h2>
+    <p>Koʻrib chiqilib, soxta deb topilgan. Hech narsa jimgina olib tashlanmasligi uchun roʻyxatga kiritilgan.</p>
+    <table class="split-table">
+      <thead><tr><th scope="col">Qoida</th><th scope="col">Topilma</th><th scope="col">Sabab</th></tr></thead>
+      <tbody>
+      {% for f in suppressed %}<tr><th scope="row" class="mono">{{ f.rule_id }}</th><td>{{ f|t_title }}</td><td>{{ f.triage_note|default:"Sabab koʻrsatilmagan" }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+</article>

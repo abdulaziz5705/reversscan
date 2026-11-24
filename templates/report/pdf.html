@@ -1,0 +1,26 @@
+{% load amas %}<!doctype html>
+{# The standalone audit document: the source for the PDF and for a saved HTML
+   report. It extends nothing and loads nothing — no navigation, no theme
+   toggle, no web font, no external stylesheet — because WeasyPrint runs in a
+   container with no network route, and because an archived report must still
+   render correctly years from now on a machine that cannot reach this server.
+   The stylesheet is inlined by apkaudit.reporting.pdf.render_html. #}
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Xavfsizlik auditi hisoboti — {{ artifact.package_name|default:artifact.label }}</title>
+<style>{{ print_css }}</style>
+</head>
+<body>
+<div class="doc">
+  {% include "report/_body.html" with standalone=True %}
+
+  <footer class="doc-footer">
+    <p>AMAS — Android ilovalar xavfsizligi tahlili. Hisobot {{ scan.finished_at|date:"j E Y, H:i" }} holatiga koʻra
+      tuzilgan; tahlil identifikatori #{{ scan.pk }}, paket izi SHA-256 {{ artifact.sha256|slice:":32" }}…</p>
+    <p>Bu hisobot statik tahlil natijasidir: paket ishga tushirilmagan. Topilmalar ilovaning nima qila
+      olishini koʻrsatadi, maʼlumot haqiqatda yuborilganini isbotlamaydi.</p>
+  </footer>
+</div>
+</body>
+</html>

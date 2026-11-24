@@ -8,4 +8,6 @@ urlpatterns = [
     path("<int:pk>/", views.scan_detail, name="detail"),
     path("<int:pk>/status/", views.scan_status, name="status"),
     path("<int:pk>/report/", views.scan_report, name="report"),
+    # One route per format, so a link in an email or a CI job is stable.
+    path("<int:pk>/report/<slug:fmt>/", views.scan_report_file, name="report_file"),
 ]
