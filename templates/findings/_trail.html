@@ -1,0 +1,35 @@
+{% load amas %}
+<section class="trail{% if animate %} is-drawing{% endif %}" aria-labelledby="trail-heading-{{ trail_id|default:'main' }}">
+  <div class="trail-head">
+    <h2 id="trail-heading-{{ trail_id|default:'main' }}">{{ trail.title }}</h2>
+  </div>
+
+  {% if trail.start_label or trail.end_label %}
+  <div class="trail-ends">
+    <div>
+      <span class="end-role">{% if trail.kind == "slice" %}Qiymat{% else %}Qayerdan oʻqiladi{% endif %}</span>
+      <span class="end-value">{{ trail.start_label }}</span>
+    </div>
+    <svg class="end-arrow" viewBox="0 0 44 12" width="44" height="12" aria-hidden="true"><circle cx="4" cy="6" r="3" fill="currentColor"/><path d="M8 6h28" stroke="currentColor" stroke-width="2"/><path d="m36 1.5 4.5 4.5L36 10.5 31.5 6z" fill="currentColor"/></svg>
+    <div class="end-to">
+      <span class="end-role">{% if trail.kind == "slice" %}Kim ishlatadi{% else %}Qayerga yetib boradi{% endif %}</span>
+      <span class="end-value">{{ trail.end_label }}</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <ol class="trail-steps">
+    {% for step in trail.steps %}
+    <li class="trail-step" data-role="{{ step.role }}" style="--i: {{ forloop.counter0 }}">
+      <span class="trail-node" aria-hidden="true"></span>
+      {% if step.role == "source" %}<span class="trail-role">Manba</span>
+      {% elif step.role == "sink" %}<span class="trail-role">Chiqish nuqtasi (sink)</span>
+      {% elif step.role == "origin" %}<span class="trail-role">Qiymat yaratiladigan joy</span>
+      {% elif step.role == "use" %}<span class="trail-role">Qiymat ishlatiladigan joy</span>{% endif %}
+      <code class="trail-code">{{ step.code|bytecode }}</code>
+    </li>
+    {% endfor %}
+  </ol>
+
+  <p class="trail-proof">{{ trail.proof }}</p>
+</section>

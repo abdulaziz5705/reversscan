@@ -1,0 +1,233 @@
+# Egress sink APIs — the places data can leave the app or its sandbox.
+#
+# DamFlow's observation is that identifying sinks is markedly more reliable than
+# identifying sources, which is why E3's expensive search direction runs backwards
+# from these. `data_args` lists which argument positions carry payload (0-based,
+# receiver excluded), so the intra-procedural tracker can tell "tainted data
+# reached the payload" from "tainted data was used as a tag or a flag".
+version: "2026.11.1"
+
+sinks:
+  # -- network -------------------------------------------------------------
+  - id: URL_OPEN_CONNECTION
+    class: Ljava/net/URL;
+    method: openConnection
+    channel: NETWORK
+    data_args: []
+    receiver_is_data: true
+    label: HTTP(S) connection
+  - id: URL_CTOR
+    class: Ljava/net/URL;
+    method: "<init>"
+    channel: NETWORK
+    data_args: [0, 1]
+    label: URL construction
+  - id: URI_PARSE
+    class: Landroid/net/Uri;
+    method: parse
+    channel: NETWORK
+    data_args: [0]
+    label: URI construction
+  - id: OUTPUT_STREAM_WRITE
+    class: Ljava/io/OutputStream;
+    method: write
+    channel: NETWORK
+    data_args: [0]
+    label: stream write
+  - id: OKHTTP_REQUEST_URL
+    class: Lokhttp3/Request$Builder;
+    method: url
+    channel: NETWORK
+    data_args: [0]
+    label: OkHttp request URL
+  - id: OKHTTP_BODY_CREATE
+    class: Lokhttp3/RequestBody;
+    method: create
+    channel: NETWORK
+    data_args: [0, 1]
+    label: OkHttp request body
+  - id: OKHTTP_ADD_HEADER
+    class: Lokhttp3/Request$Builder;
+    method: addHeader
+    channel: NETWORK
+    data_args: [1]
+    label: OkHttp request header
+  - id: HTTP_SET_REQUEST_PROPERTY
+    class: Ljava/net/URLConnection;
+    method: setRequestProperty
+    channel: NETWORK
+    data_args: [1]
+    label: HTTP request header
+  - id: SOCKET_OUTPUT
+    class: Ljava/net/Socket;
+    method: getOutputStream
+    channel: NETWORK
+    data_args: []
+    receiver_is_data: true
+    label: raw socket output
+  - id: VOLLEY_REQUEST
+    class: Lcom/android/volley/RequestQueue;
+    method: add
+    channel: NETWORK
+    data_args: [0]
+    label: Volley request
+  - id: WEBVIEW_LOAD_URL
+    class: Landroid/webkit/WebView;
+    method: loadUrl
+    channel: WEBVIEW
+    data_args: [0]
+    label: WebView URL load
+  - id: WEBVIEW_POST_URL
+    class: Landroid/webkit/WebView;
+    method: postUrl
+    channel: WEBVIEW
+    data_args: [0, 1]
+    label: WebView POST
+  - id: WEBVIEW_EVAL_JS
+    class: Landroid/webkit/WebView;
+    method: evaluateJavascript
+    channel: WEBVIEW
+    data_args: [0]
+    label: WebView JavaScript evaluation
+
+  # -- logging -------------------------------------------------------------
+  - id: LOG_D
+    class: Landroid/util/Log;
+    method: d
+    channel: LOG
+    data_args: [1, 2]
+    label: Android log (debug)
+  - id: LOG_I
+    class: Landroid/util/Log;
+    method: i
+    channel: LOG
+    data_args: [1, 2]
+    label: Android log (info)
+  - id: LOG_V
+    class: Landroid/util/Log;
+    method: v
+    channel: LOG
+    data_args: [1, 2]
+    label: Android log (verbose)
+  - id: LOG_W
+    class: Landroid/util/Log;
+    method: w
+    channel: LOG
+    data_args: [1, 2]
+    label: Android log (warning)
+  - id: LOG_E
+    class: Landroid/util/Log;
+    method: e
+    channel: LOG
+    data_args: [1, 2]
+    label: Android log (error)
+  - id: PRINTLN
+    class: Ljava/io/PrintStream;
+    method: println
+    channel: LOG
+    data_args: [0]
+    label: stdout/stderr
+
+  # -- messaging -----------------------------------------------------------
+  - id: SMS_SEND_TEXT
+    class: Landroid/telephony/SmsManager;
+    method: sendTextMessage
+    channel: SMS
+    data_args: [2]
+    label: outbound SMS
+  - id: SMS_SEND_DATA
+    class: Landroid/telephony/SmsManager;
+    method: sendDataMessage
+    channel: SMS
+    data_args: [3]
+    label: outbound SMS data message
+
+  # -- local persistence ---------------------------------------------------
+  - id: FILE_OUTPUT_WRITE
+    class: Ljava/io/FileOutputStream;
+    method: write
+    channel: FILE
+    data_args: [0]
+    label: file write
+  - id: FILE_WRITER_WRITE
+    class: Ljava/io/Writer;
+    method: write
+    channel: FILE
+    data_args: [0]
+    label: writer output
+  - id: PREFS_PUT_STRING
+    class: Landroid/content/SharedPreferences$Editor;
+    method: putString
+    channel: FILE
+    data_args: [1]
+    label: shared preferences write
+  - id: SQLITE_EXEC
+    class: Landroid/database/sqlite/SQLiteDatabase;
+    method: execSQL
+    channel: FILE
+    data_args: [0]
+    label: SQL execution
+
+  # -- inter-process -------------------------------------------------------
+  - id: INTENT_PUT_EXTRA
+    class: Landroid/content/Intent;
+    method: putExtra
+    channel: IPC
+    data_args: [1]
+    label: intent extra
+  - id: START_ACTIVITY
+    class: Landroid/content/Context;
+    method: startActivity
+    channel: IPC
+    data_args: [0]
+    label: activity start
+  - id: SEND_BROADCAST
+    class: Landroid/content/Context;
+    method: sendBroadcast
+    channel: IPC
+    data_args: [0]
+    label: broadcast
+  - id: CLIPBOARD_SET
+    class: Landroid/content/ClipboardManager;
+    method: setPrimaryClip
+    channel: CLIPBOARD
+    data_args: [0]
+    label: clipboard write
+
+  # -- analytics and crash SDKs --------------------------------------------
+  - id: FIREBASE_LOG_EVENT
+    class: Lcom/google/firebase/analytics/FirebaseAnalytics;
+    method: logEvent
+    channel: ANALYTICS
+    data_args: [1]
+    label: Firebase Analytics event
+  - id: FIREBASE_SET_USER_PROPERTY
+    class: Lcom/google/firebase/analytics/FirebaseAnalytics;
+    method: setUserProperty
+    channel: ANALYTICS
+    data_args: [1]
+    label: Firebase Analytics user property
+  - id: CRASHLYTICS_LOG
+    class: Lcom/google/firebase/crashlytics/FirebaseCrashlytics;
+    method: log
+    channel: ANALYTICS
+    data_args: [0]
+    label: Crashlytics log
+  - id: APPSFLYER_TRACK
+    class: Lcom/appsflyer/AppsFlyerLib;
+    method: logEvent
+    channel: ANALYTICS
+    data_args: [2]
+    label: AppsFlyer event
+  - id: AMPLITUDE_TRACK
+    class: Lcom/amplitude/api/AmplitudeClient;
+    method: logEvent
+    channel: ANALYTICS
+    data_args: [1]
+    label: Amplitude event
+  - id: MIXPANEL_TRACK
+    class: Lcom/mixpanel/android/mpmetrics/MixpanelAPI;
+    method: track
+    channel: ANALYTICS
+    data_args: [1]
+    label: Mixpanel event

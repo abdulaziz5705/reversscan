@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Android ilovani tahlil qilish{% endblock %}
+{% block content %}
+<section class="intro">
+  <div>
+    <h1>Android ilova foydalanuvchi maʼlumotlari bilan nima qilishini aniqlang.</h1>
+    <p class="intro-lede">APK faylni yuklang. AMAS uni dekompilyatsiya qiladi, OWASP mobil xavfsizlik standartiga bogʻlangan {{ rule_total }} ta qoida boʻyicha tekshiradi va har bir topilmaning dalilini uni keltirib chiqargan instruksiyagacha koʻrsatadi.</p>
+    <ul class="checks">
+      {% for e in engines %}
+      <li>
+        <span class="check-name">{{ e.name }}<span class="check-rules">{{ e.rules }} ta qoida</span></span>
+        <span class="check-what">{{ e.summary }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <form class="upload" method="post" enctype="multipart/form-data" action="{% url 'home' %}" novalidate>
+    {% csrf_token %}
+    <h2 class="visually-hidden">APK yuklash</h2>
+    <label class="dropzone" id="dropzone" for="{{ form.apk.id_for_label }}">
+      <span>
+        <svg class="dropzone-icon" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 23V7m0 0-6 6m6-6 6 6"/><path d="M7 22v5a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-5"/>
+        </svg>
+        <span class="dropzone-title" style="display:block">APK faylni tanlang yoki shu yerga tashlang</span>
+        <span class="dropzone-hint" style="display:block">{{ max_upload_mb }} MB gacha. Fayl biror vosita ochishidan oldin zip-slip va siqilgan bomba hujumlariga tekshiriladi.</span>
+        <span class="dropzone-file" id="dropzone-file" style="display:block"></span>
+      </span>
+      {{ form.apk }}
+    </label>
+    {% if form.apk.errors %}<ul class="errorlist">{% for e in form.apk.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+    <div class="field">
+      <label for="{{ form.authorisation_basis.id_for_label }}">Tahlil qilishga asos</label>
+      {{ form.authorisation_basis }}
+      {% if form.authorisation_basis.errors %}<ul class="errorlist">{% for e in form.authorisation_basis.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="field">
+      <label for="{{ form.authorisation_note.id_for_label }}">Izoh <span class="muted" style="font-weight:400">(ixtiyoriy)</span></label>
+      {{ form.authorisation_note }}
+    </div>
+
+    <div class="attest">
+      {{ form.attest }}
+      <label for="{{ form.attest.id_for_label }}">Men bu ilovaning egasiman yoki uni tahlil qilishga ruxsatim bor va uni xavfsizlikni baholash, ilmiy tadqiqot yoki oʻqitish maqsadida tahlil qilyapman. Bu bayonot tahlil bilan birga saqlanadi va hisobotda chop etiladi.</label>
+    </div>
+    {% if form.attest.errors %}<ul class="errorlist" style="margin-top:-.75rem;margin-bottom:1rem">{% for e in form.attest.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+    <div class="option">
+      {{ form.decompile }}
+      <label for="{{ form.decompile.id_for_label }}">Kod parchalari oʻqilishi uchun Java ga ham dekompilyatsiya qilish. Sekinroq.</label>
+    </div>
+
+    <button class="btn" type="submit">Ilovani tahlil qilish</button>
+    <p class="upload-note">Bu saytdagi tahlillar ochiq. Ilovada topilgan maxfiy qiymatlar yashirilgan holda koʻrsatiladi va hech qayerda oʻqiladigan shaklda saqlanmaydi.</p>
+  </form>
+</section>
+
+<section aria-labelledby="recent-heading">
+  <div class="section-head">
+    <h2 id="recent-heading">Soʻnggi tahlillar</h2>
+    {% if recent %}<a href="{% url 'scans:list' %}">Barcha tahlillar</a>{% endif %}
+  </div>
+  {% if recent %}
+    {% include "scans/_table.html" with scans=recent %}
+  {% else %}
+    <div class="empty">Hali hech narsa tahlil qilinmagan. Birinchi hisobot shu yerda paydo boʻladi.</div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var zone = document.getElementById("dropzone"), input = zone && zone.querySelector("input[type=file]"),
+        out = document.getElementById("dropzone-file");
+    if (!zone || !input) return;
+    function show() { out.textContent = input.files && input.files[0] ? input.files[0].name : ""; }
+    input.addEventListener("change", show);
+    ["dragenter", "dragover"].forEach(function (t) { zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.add("is-over"); }); });
+    ["dragleave", "drop"].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.remove("is-over"); }); });
+    zone.addEventListener("drop", function (e) {
+      e.preventDefault();
+      if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); }
+    });
+  })();
+</script>
+{% endblock %}

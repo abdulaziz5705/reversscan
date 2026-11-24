@@ -1,0 +1,22 @@
+# Development overrides — picked up automatically by `docker compose up`.
+# Bind-mounts the source for live reload and swaps gunicorn for runserver.
+services:
+  web:
+    command: ["/app/compose/django/start-dev.sh"]
+    environment:
+      DEBUG: "1"
+    volumes:
+      - ./:/app
+      - appvar:/app/var
+
+  worker-analysis:
+    volumes:
+      - ./:/app
+      - appvar:/app/var
+    environment:
+      CELERY_LOGLEVEL: info
+
+  worker-ai:
+    volumes:
+      - ./:/app
+      - appvar:/app/var

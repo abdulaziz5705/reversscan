@@ -1,0 +1,26 @@
+{% load humanize %}
+<table class="scan-table">
+  <thead>
+    <tr>
+      <th scope="col">Ilova</th>
+      <th scope="col">Baho</th>
+      <th scope="col" class="num">Topilmalar</th>
+      <th scope="col" class="hide-sm">Holat</th>
+      <th scope="col" class="hide-sm">Tahlil qilingan</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for s in scans %}
+    <tr>
+      <td>
+        <a class="app-name" href="{% url 'scans:detail' s.pk %}">{{ s.artifact.label }}</a>
+        <span class="pkg">{{ s.artifact.package_name }}</span>
+      </td>
+      <td>{% if s.status == "COMPLETED" and s.risk_grade %}<span class="grade-chip grade-{{ s.risk_grade }}" aria-label="Baho {{ s.risk_grade }}">{{ s.risk_grade }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{{ s.summary.total|default_if_none:"—" }}</td>
+      <td class="hide-sm"><span class="state state-{{ s.status }}">{{ s.get_status_display }}</span></td>
+      <td class="hide-sm when"><time datetime="{{ s.created_at|date:'c' }}">{{ s.created_at|naturaltime }}</time></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

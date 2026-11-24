@@ -1,0 +1,27 @@
+[project]
+name = "apkaudit"
+version = "0.1.0"
+description = "AMAS — Android APK static security auditor (Django + androguard + JADX)"
+requires-python = ">=3.12,<3.14"
+license = {text = "AGPL-3.0-or-later"}
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+testpaths = ["tests"]
+addopts = "-q --reuse-db -p no:cacheprovider"
+markers = [
+    "django_db_required: tests needing PostgreSQL",
+]
+
+[tool.ruff]
+line-length = 125
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]  # assert in tests is fine
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"config/settings/*" = ["F403", "F405"]

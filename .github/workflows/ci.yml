@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SECRET_KEY: ci-only-secret-key-not-used-for-anything-real-0123456789
+  DJANGO_SETTINGS_MODULE: config.settings.test
+
+jobs:
+  engines:
+    # The detection engines carry no Django dependency, so they are tested
+    # without a database. If this job ever needs one, the boundary has been
+    # broken and tests/engines/test_boundaries.py should have caught it.
+    name: Engines and security tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check apkaudit tests
+      - name: Engine and security tests
+        run: pytest tests/engines tests/security -q
+
+  django:
+    name: Django and API tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_DB: apkaudit
+          POSTGRES_USER: apkaudit
+          POSTGRES_PASSWORD: ci-password
+        options: >-
+          --health-cmd "pg_isready -U apkaudit -d apkaudit"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+        ports: ["5432:5432"]
+    env:
+      POSTGRES_DB: apkaudit
+      POSTGRES_USER: apkaudit
+      POSTGRES_PASSWORD: ci-password
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Missing migrations check
+        run: python manage.py makemigrations --check --dry-run
+      - name: Deployment check
+        run: python manage.py check --deploy --fail-level ERROR
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.production
+          ALLOWED_HOSTS: example.com
+      - name: Full test suite
+        run: pytest tests -q --cov=apkaudit --cov-report=term-missing --cov-fail-under=70
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt --strict
+
+  docker:
+    name: Container build and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the analyzer image (JRE + JADX)
+        run: docker build -f compose/django/Dockerfile --target analyzer -t apkaudit-analyzer .
+      - name: JADX is usable inside the container
+        run: |
+          docker run --rm --entrypoint sh apkaudit-analyzer -c \
+            'java -version 2>&1 | head -1 && jadx --version'

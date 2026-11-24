@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Kirish{% endblock %}
+{% block content %}
+<div class="upload" style="max-width:24rem;margin:3rem auto">
+  <h1 style="font-size:var(--t-lg);margin-bottom:1.25rem">Kirish</h1>
+  <form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="flash error">Foydalanuvchi nomi yoki parol notoʻgʻri.</div>{% endif %}
+    <div class="field"><label for="id_username">Foydalanuvchi nomi</label>{{ form.username }}</div>
+    <div class="field"><label for="id_password">Parol</label>{{ form.password }}</div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn" type="submit">Kirish</button>
+  </form>
+</div>
+{% endblock %}

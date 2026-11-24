@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Barcha tahlillar{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1>Barcha tahlillar</h1>
+  <a class="btn" href="{% url 'home' %}">Ilovani tahlil qilish</a>
+</div>
+{% if scans %}
+  {% include "scans/_table.html" %}
+{% else %}
+  <div class="empty">
+    <p style="margin:0 auto .75rem">Hali hech qanday ilova tahlil qilinmagan.</p>
+    <a class="btn" href="{% url 'home' %}">Birinchisini tahlil qilish</a>
+  </div>
+{% endif %}
+{% endblock %}

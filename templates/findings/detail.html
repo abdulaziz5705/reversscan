@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load amas %}
+{% block title %}{{ finding|t_title|truncatechars:60 }}{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Joylashuv">
+  <a href="{% url 'scans:detail' finding.scan.pk %}">{{ finding.scan.artifact.label }}</a> / {{ finding.rule_id }}
+</nav>
+
+<header class="finding-head">
+  {% sev finding.severity %}
+  <h1>{{ finding|t_title }}</h1>
+  <div class="finding-meta">
+    <span class="confidence">Ishonchlilik: <strong>{{ finding.confidence|confidence_label }}</strong></span>
+    <span>{{ finding|attribution }}</span>
+    {% if finding.triage_state != "OPEN" %}<span>{{ finding.get_triage_state_display }}</span>{% endif %}
+  </div>
+  {% with subj=finding|subject %}{% if subj %}
+  <dl class="facts" style="margin-top:1rem">
+    {% for label, value in subj %}<dt>{{ label }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}
+  </dl>
+  {% endif %}{% endwith %}
+</header>
+
+<div class="finding-layout">
+  <div>
+    {% if trail %}
+      {% include "findings/_trail.html" with trail=trail animate=True %}
+    {% endif %}
+
+    <div class="prose">
+      <h2>Bu nimani anglatadi</h2>
+      <p>{{ finding|t_description }}</p>
+
+      <h2>Qanday tuzatiladi</h2>
+      <p>{{ finding|t_remediation }}</p>
+      {% with rotate=finding|t_rotate %}{% if rotate %}<p><strong>Kalitni almashtirish:</strong> {{ rotate }}</p>{% endif %}{% endwith %}
+    </div>
+
+    {% if not trail %}
+    <div class="prose"><h2>Dalil</h2></div>
+    <ul class="evidence">
+      {% for e in finding.evidence %}
+      <li>
+        <span class="loc">{{ e.locator }}</span>
+        {% if e.snippet %}<pre class="code">{% for line in e.snippet.splitlines %}{{ line|bytecode }}
+{% endfor %}</pre>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if revealable %}
+    <div class="prose">
+      <h2>Maxfiy qiymat</h2>
+      {% if revealed %}
+        <div class="secret-box">
+          <pre>{{ revealed }}</pre>
+          <p class="small muted" style="margin:0">Saqlangan paketdan qayta oʻqildi va audit jurnaliga yozildi. U hech qayerda oʻqiladigan shaklda saqlanmaydi.</p>
+        </div>
+      {% elif reveal_allowed %}
+        <p>Bu qiymatning faqat yashirilgan koʻrinishi va izi (SHA-256) saqlanadi. Uni koʻrsatish saqlangan paketdan oʻqiydi va soʻrov audit jurnaliga yoziladi.</p>
+        <form method="post" action="{% url 'findings:reveal' finding.pk %}">{% csrf_token %}
+          <button class="btn btn-quiet" type="submit">Qiymatni koʻrsatish</button>
+        </form>
+      {% else %}
+        <p>Bu qiymatning faqat yashirilgan koʻrinishi va izi (SHA-256) saqlanadi. Ochiq saytda toʻliq qiymatni koʻrsatish oʻchirilgan — aks holda istalgan tashrif buyuruvchi boshqalar yuklagan ilovalardan hisob maʼlumotlarini yigʻib olishi mumkin edi.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <aside aria-label="Tasnif va koʻrib chiqish">
+    <div class="aside-block">
+      <h2>Standartlar</h2>
+      <dl class="standards">
+        <dt>Qoida</dt><dd class="mono">{{ finding.rule_id }}</dd>
+        {% if finding.masvs %}<dt>MASVS</dt><dd>{{ finding.masvs|join:", " }}</dd>{% endif %}
+        {% if finding.maswe %}<dt>MASWE</dt><dd>{{ finding.maswe|join:", " }}</dd>{% endif %}
+        {% if finding.cwe %}<dt>CWE</dt><dd>{% for c in finding.cwe %}<a href="https://cwe.mitre.org/data/definitions/{{ c }}.html" rel="noopener">CWE-{{ c }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        {% if finding.mastg %}<dt>MASTG</dt><dd>{{ finding.mastg|join:", " }}</dd>{% endif %}
+      </dl>
+    </div>
+
+    <div class="aside-block">
+      <h2>Koʻrib chiqish</h2>
+      <form method="post" action="{% url 'findings:triage' finding.pk %}">{% csrf_token %}
+        <div class="field">
+          <label for="triage-state">Holat</label>
+          <select id="triage-state" name="triage_state">
+            {% for value, label in states %}<option value="{{ value }}" {% if finding.triage_state == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="triage-note">Sabab</label>
+          <textarea id="triage-note" name="triage_note" rows="3">{{ finding.triage_note }}</textarea>
+          <p class="help">Topilma bilan birga va audit jurnalida saqlanadi.</p>
+        </div>
+        <button class="btn btn-quiet" type="submit">Saqlash</button>
+      </form>
+      {% if finding.triaged_at %}<p class="small muted" style="margin-top:.8rem">Oxirgi marta {{ finding.triaged_at|date:"j E Y, H:i" }} da koʻrib chiqilgan.</p>{% endif %}
+    </div>
+
+    <div class="aside-block">
+      <h2>Identifikatsiya</h2>
+      <dl class="standards">
+        <dt>Tekshiruv</dt><dd>{{ finding.engine_id|engine_name }}</dd>
+        <dt>Iz</dt><dd class="mono" title="Bir ilovaning turli versiyalarida oʻzgarmaydi">{{ finding.fingerprint }}</dd>
+      </dl>
+    </div>
+  </aside>
+</div>
+{% endblock %}

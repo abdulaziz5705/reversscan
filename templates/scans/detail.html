@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% load amas humanize %}
+{% block title %}{{ scan.artifact.label }}{% endblock %}
+{% block content %}
+<div class="scan-layout">
+
+  <aside class="rail" aria-label="Ilova haqida">
+    <div class="rail-block">
+      <div class="app-title">{{ scan.artifact.label }}</div>
+      <div class="app-pkg">{{ scan.artifact.package_name }}</div>
+    </div>
+
+    <div class="rail-block" id="verdict">
+      {% if scan.status == "COMPLETED" %}
+        {% grade_scale scan.risk_grade scan.risk_score %}
+        <p style="margin:.9rem 0 0"><a class="btn btn-quiet" href="{% url 'scans:report' scan.pk %}">Audit hisobotini ochish</a></p>
+      {% elif scan.status == "FAILED" or scan.status == "REJECTED" %}
+        <p class="state state-{{ scan.status }}" style="margin:0"><strong>{{ scan.get_status_display }}.</strong></p>
+        <p class="small muted" style="margin-top:.4rem">{{ scan.error }}</p>
+      {% else %}
+        <p class="state state-RUNNING" style="margin:0" id="scan-state"><strong>Tahlil qilinmoqda…</strong></p>
+        <p class="small muted" style="margin-top:.4rem">Har bir tekshiruv tugashi bilan sahifa yangilanadi.</p>
+      {% endif %}
+    </div>
+
+    <div class="rail-block">
+      <h2>Paket</h2>
+      <dl class="facts">
+        <dt>Versiya</dt><dd>{{ scan.artifact.version_name|default:"—" }} <span class="muted">({{ scan.artifact.version_code|default:"?" }})</span></dd>
+        <dt>Min SDK</dt><dd>{{ scan.artifact.min_sdk|default:"—" }}</dd>
+        <dt>Target SDK</dt><dd>{{ scan.artifact.target_sdk|default:"—" }}</dd>
+        <dt>Hajmi</dt><dd>{{ scan.artifact.size_bytes|filesizeformat }}</dd>
+        <dt>SHA-256</dt><dd class="hash">{{ scan.artifact.sha256 }}</dd>
+      </dl>
+    </div>
+
+    <div class="rail-block">
+      <h2>Tekshiruvlar</h2>
+      <ul class="runs" id="runs">
+        {% for r in engine_runs %}
+        <li data-engine="{{ r.engine_id }}" data-state="{{ r.status }}">
+          <span class="run-name"><span class="run-state" aria-hidden="true"></span>{{ r.engine_id|engine_name:r.name }}<span class="visually-hidden">: {{ r.status|run_status }}</span></span>
+          <span class="run-count">{{ r.finding_count }}</span>
+          <span class="run-time">{% if r.duration_s is not None %}{{ r.duration_s|floatformat:2 }} s{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% if scan.envelope_flags %}
+    <div class="rail-block">
+      <h2>Tahlilni nima cheklagan</h2>
+      <ul class="envelope">
+        {% for f in scan.envelope_flags %}<li>{{ f|envelope_label }}</li>{% endfor %}
+      </ul>
+      <p class="small muted" style="margin-top:.6rem">Statik tahlil native kodni, ish vaqtida yuklanadigan kodni va server maʼlumot bilan nima qilishini koʻra olmaydi.</p>
+    </div>
+    {% endif %}
+
+    <div class="rail-block">
+      <h2>Tahlil</h2>
+      <dl class="facts">
+        <dt>Boshlangan</dt><dd><time datetime="{{ scan.created_at|date:'c' }}">{{ scan.created_at|naturaltime }}</time></dd>
+        {% if scan.duration_s %}<dt>Davomiyligi</dt><dd>{{ scan.duration_s|floatformat:1 }} s</dd>{% endif %}
+        <dt>Qoidalar</dt><dd>{{ scan.tool_versions.rule_pack|default:"—" }}</dd>
+        <dt>Androguard</dt><dd>{{ scan.tool_versions.androguard|default:"—" }}</dd>
+        <dt>Asos</dt><dd>{{ scan.artifact.get_authorisation_basis_display }}</dd>
+      </dl>
+    </div>
+  </aside>
+
+  <section aria-labelledby="findings-heading">
+    <div class="section-head">
+      <h1 id="findings-heading">Topilmalar</h1>
+      {% if scan.summary.total %}<span class="muted small">Jami {{ scan.summary.total }} ta</span>{% endif %}
+    </div>
+
+    {% if scan.summary.total %}
+    <table class="distribution" aria-label="Topilmalar jiddiylik darajasi boʻyicha">
+      <tbody>
+      {% for row in distribution %}
+        <tr title="{{ row.label }}: {{ row.count }} ta ({{ row.share }}%)">
+          <th scope="row">{% sev row.severity %}</th>
+          <td class="bar-cell"><div class="bar-track"><div class="bar" data-sev="{{ row.severity }}" {% if not row.count %}data-zero{% endif %} style="width: {{ row.width }}%"></div></div></td>
+          <td class="count" {% if not row.count %}data-zero{% endif %}>{{ row.count }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    <nav class="filters" aria-label="Topilmalarni jiddiylik boʻyicha saralash">
+      <a href="?{% if show_fp %}fp=1{% endif %}" {% if not severity_filter %}aria-current="true"{% endif %}>Hammasi</a>
+      {% for s in severities %}
+        <a href="?severity={{ s }}{% if show_fp %}&amp;fp=1{% endif %}" {% if severity_filter == s %}aria-current="true"{% endif %}>{% sev_mark s %}{{ s|severity_label }}</a>
+      {% endfor %}
+      <a class="toggle" href="?{% if severity_filter %}severity={{ severity_filter }}&amp;{% endif %}{% if not show_fp %}fp=1{% endif %}">{% if show_fp %}Soxtalarni yashirish{% else %}Soxtalarni koʻrsatish{% endif %}</a>
+    </nav>
+
+    {% if findings %}
+    <ol class="finding-list">
+      {% for f in findings %}
+      <li class="finding-row" data-sev="{{ f.severity }}">
+        <div>{% sev f.severity %}</div>
+        <div>
+          <a class="finding-title {% if f.triage_state == 'FALSE_POSITIVE' %}triaged{% endif %}" href="{% url 'findings:detail' f.pk %}">{{ f|t_title }}</a>
+          <div class="finding-meta">
+            {% for label, value in f|subject %}<span>{{ label }}: <span class="mono">{{ value }}</span></span>{% endfor %}
+            {% if f.sdk_name %}<span class="tag-sdk">{{ f.sdk_name }} kutubxonasida</span>{% endif %}
+            {% if f.triage_state != "OPEN" %}<span>{{ f.get_triage_state_display }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="finding-side"><span class="confidence">Ishonchlilik: <strong>{{ f.confidence|confidence_label }}</strong></span></div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% elif scan.is_terminal %}
+      <div class="empty">{% if severity_filter %}Bu darajada topilma yoʻq. <a href="?">Barcha topilmalarni koʻrsatish</a>{% else %}Topilma yoʻq. Bajarilgan tekshiruvlar xabar beradigan hech narsa topmadi.{% endif %}</div>
+    {% else %}
+      <div class="empty">Tekshiruvlar tugagach, topilmalar shu yerda paydo boʻladi.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if not scan.is_terminal %}
+<script>
+  (function poll() {
+    fetch("{% url 'scans:status' scan.pk %}", { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        d.engines.forEach(function (e) {
+          var li = document.querySelector('[data-engine="' + e.id + '"]');
+          if (!li) return;
+          li.setAttribute("data-state", e.status);
+          li.querySelector(".run-count").textContent = e.findings;
+          li.querySelector(".run-time").textContent = e.duration ? e.duration.toFixed(2) + " s" : "";
+        });
+        if (d.terminal) location.reload(); else setTimeout(poll, 1500);
+      })
+      .catch(function () { setTimeout(poll, 4000); });
+  })();
+</script>
+{% endif %}
+{% endblock %}

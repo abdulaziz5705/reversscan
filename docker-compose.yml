@@ -1,0 +1,119 @@
+name: apkaudit
+
+# Two networks:
+#   backend  — internal: no route to the internet. postgres, redis and the
+#              analysis worker live ONLY here, so decompilation of a hostile
+#              APK happens in a container that cannot reach anything outside.
+#   frontend — web (published port) and the AI worker (needs the provider API).
+
+x-app-env: &app-env
+  DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.local}
+  SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required (see .env.example)}
+  DEBUG: ${DEBUG:-0}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+  POSTGRES_DB: ${POSTGRES_DB:-apkaudit}
+  POSTGRES_USER: ${POSTGRES_USER:-apkaudit}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/1
+  VAR_DIR: /app/var
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-200}
+  JADX_TIMEOUT_SECONDS: ${JADX_TIMEOUT_SECONDS:-600}
+  JADX_HEAP_MB: ${JADX_HEAP_MB:-2048}
+  JADX_THREADS: ${JADX_THREADS:-2}
+  AI_PROVIDER: ${AI_PROVIDER:-null}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-apkaudit}
+      POSTGRES_USER: ${POSTGRES_USER:-apkaudit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-apkaudit} -d ${POSTGRES_DB:-apkaudit}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: compose/django/Dockerfile
+      target: runtime
+      args:
+        INSTALL_DEV: ${INSTALL_DEV:-1}      # dev default; set to 0 for production builds
+    image: apkaudit-runtime
+    environment: *app-env
+    volumes: ["appvar:/app/var"]
+    networks: [backend, frontend]
+    ports: ["8000:8000"]
+    pids_limit: 512
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    <<: *hardening
+
+  worker-analysis:
+    build:
+      context: .
+      dockerfile: compose/django/Dockerfile
+      target: analyzer
+    image: apkaudit-analyzer
+    command: ["/app/compose/django/start-worker.sh", "analysis", "${ANALYSIS_CONCURRENCY:-2}"]
+    environment:
+      <<: *app-env
+      JADX_BIN: /usr/local/bin/jadx
+    volumes: ["appvar:/app/var"]
+    tmpfs: ["/tmp:size=1g"]
+    networks: [backend]            # internal only — no internet from the decompiler
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    deploy:
+      resources:
+        limits:
+          cpus: "${ANALYSIS_CPUS:-2.0}"
+          memory: ${ANALYSIS_MEMORY:-4g}
+          pids: 512
+    <<: *hardening
+
+  worker-ai:
+    image: apkaudit-runtime
+    command: ["/app/compose/django/start-worker.sh", "ai", "${AI_CONCURRENCY:-4}"]
+    environment: *app-env
+    volumes: ["appvar:/app/var"]
+    networks: [backend, frontend]
+    pids_limit: 512
+    depends_on:
+      web: {condition: service_started}
+      redis: {condition: service_healthy}
+    <<: *hardening
+
+networks:
+  backend:
+    internal: true
+  frontend:
+
+volumes:
+  pgdata:
+  appvar:

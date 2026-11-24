@@ -1,0 +1,21 @@
+# Pinned 2026-11-11. Rationale in docs/ARCHITECTURE.md §12.
+Django==5.2.18
+djangorestframework==3.18.3
+drf-spectacular==0.30.0
+psycopg[binary]==3.3.8
+django-environ==0.14.0
+celery[redis]==5.7.0
+redis==8.1.0
+gunicorn==26.2.0
+whitenoise==6.9.0
+
+# Analysis substrate (Apache-2.0)
+androguard==4.1.4
+networkx>=3.3,<4
+
+# Rule / schema validation
+pydantic>=2.9,<3
+PyYAML>=6.0,<7
+
+# Reporting
+WeasyPrint==70.0

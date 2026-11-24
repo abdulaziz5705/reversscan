@@ -1,0 +1,221 @@
+# Privacy-sensitive source APIs.
+#
+# Derived from SuSi's categorisation of the Android API (Rasthofer, Arzt & Bodden),
+# which is also where FlowDroid's source list comes from. Reduced to the entries a
+# static analyser can act on with confidence and tagged with the permission that
+# guards each one, so E3 can correlate a declared permission with code that
+# actually exercises it.
+#
+# SuSi is known to over-report: a later study (DamFlow) found it frequently
+# classifies non-privacy-relevant methods as sources. This catalogue is therefore
+# curated rather than imported wholesale, and `sensitivity` drives severity so a
+# weak source cannot produce a high-severity finding on its own.
+version: "2026.11.1"
+
+sources:
+  # -- location ------------------------------------------------------------
+  - id: LOCATION_LAST_KNOWN
+    class: Landroid/location/LocationManager;
+    method: getLastKnownLocation
+    category: LOCATION
+    sensitivity: high
+    permissions: [android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION]
+    label: last known device location
+  - id: LOCATION_UPDATES
+    class: Landroid/location/LocationManager;
+    method: requestLocationUpdates
+    category: LOCATION
+    sensitivity: high
+    permissions: [android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION]
+    label: continuous location updates
+  - id: LOCATION_LATITUDE
+    class: Landroid/location/Location;
+    method: getLatitude
+    category: LOCATION
+    sensitivity: high
+    permissions: [android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION]
+    label: location latitude
+  - id: LOCATION_LONGITUDE
+    class: Landroid/location/Location;
+    method: getLongitude
+    category: LOCATION
+    sensitivity: high
+    permissions: [android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION]
+    label: location longitude
+  - id: LOCATION_FUSED
+    class: Lcom/google/android/gms/location/FusedLocationProviderClient;
+    method: getLastLocation
+    category: LOCATION
+    sensitivity: high
+    permissions: [android.permission.ACCESS_FINE_LOCATION, android.permission.ACCESS_COARSE_LOCATION]
+    label: fused location provider
+
+  # -- hardware and subscriber identifiers ---------------------------------
+  - id: DEVICE_ID_IMEI
+    class: Landroid/telephony/TelephonyManager;
+    method: getDeviceId
+    category: DEVICE_ID
+    sensitivity: high
+    permissions: [android.permission.READ_PHONE_STATE]
+    label: IMEI / device identifier
+  - id: DEVICE_ID_IMEI_NEW
+    class: Landroid/telephony/TelephonyManager;
+    method: getImei
+    category: DEVICE_ID
+    sensitivity: high
+    permissions: [android.permission.READ_PHONE_STATE]
+    label: IMEI
+  - id: DEVICE_SUBSCRIBER_ID
+    class: Landroid/telephony/TelephonyManager;
+    method: getSubscriberId
+    category: DEVICE_ID
+    sensitivity: high
+    permissions: [android.permission.READ_PHONE_STATE]
+    label: IMSI / subscriber identifier
+  - id: DEVICE_SIM_SERIAL
+    class: Landroid/telephony/TelephonyManager;
+    method: getSimSerialNumber
+    category: DEVICE_ID
+    sensitivity: high
+    permissions: [android.permission.READ_PHONE_STATE]
+    label: SIM serial number
+  - id: DEVICE_PHONE_NUMBER
+    class: Landroid/telephony/TelephonyManager;
+    method: getLine1Number
+    category: PHONE_NUMBER
+    sensitivity: high
+    permissions: [android.permission.READ_PHONE_STATE, android.permission.READ_PHONE_NUMBERS]
+    label: device phone number
+  - id: ANDROID_ID
+    class: Landroid/provider/Settings$Secure;
+    method: getString
+    category: DEVICE_ID
+    sensitivity: medium
+    permissions: []
+    label: Settings.Secure value (ANDROID_ID when queried for it)
+  - id: MAC_ADDRESS
+    class: Landroid/net/wifi/WifiInfo;
+    method: getMacAddress
+    category: DEVICE_ID
+    sensitivity: high
+    permissions: [android.permission.ACCESS_WIFI_STATE]
+    label: Wi-Fi MAC address
+  - id: ADVERTISING_ID
+    class: Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;
+    method: getId
+    category: ADVERTISING_ID
+    sensitivity: medium
+    permissions: []
+    label: advertising identifier
+
+  # -- user content --------------------------------------------------------
+  - id: CONTENT_RESOLVER_QUERY
+    class: Landroid/content/ContentResolver;
+    method: query
+    category: CONTENT_PROVIDER
+    sensitivity: high
+    permissions: [android.permission.READ_CONTACTS, android.permission.READ_SMS,
+                  android.permission.READ_CALL_LOG, android.permission.READ_CALENDAR]
+    label: content provider query (contacts, SMS, call log, calendar)
+  - id: ACCOUNTS
+    class: Landroid/accounts/AccountManager;
+    method: getAccounts
+    category: ACCOUNTS
+    sensitivity: high
+    permissions: [android.permission.GET_ACCOUNTS]
+    label: device accounts
+  - id: ACCOUNTS_BY_TYPE
+    class: Landroid/accounts/AccountManager;
+    method: getAccountsByType
+    category: ACCOUNTS
+    sensitivity: high
+    permissions: [android.permission.GET_ACCOUNTS]
+    label: device accounts by type
+  - id: CLIPBOARD
+    class: Landroid/content/ClipboardManager;
+    method: getPrimaryClip
+    category: CLIPBOARD
+    sensitivity: high
+    permissions: []
+    label: clipboard contents
+  - id: INSTALLED_PACKAGES
+    class: Landroid/content/pm/PackageManager;
+    method: getInstalledPackages
+    category: INSTALLED_APPS
+    sensitivity: medium
+    permissions: [android.permission.QUERY_ALL_PACKAGES]
+    label: list of installed applications
+  - id: INSTALLED_APPLICATIONS
+    class: Landroid/content/pm/PackageManager;
+    method: getInstalledApplications
+    category: INSTALLED_APPS
+    sensitivity: medium
+    permissions: [android.permission.QUERY_ALL_PACKAGES]
+    label: list of installed applications
+  - id: RUNNING_TASKS
+    class: Landroid/app/ActivityManager;
+    method: getRunningAppProcesses
+    category: INSTALLED_APPS
+    sensitivity: medium
+    permissions: []
+    label: running processes
+
+  # -- sensors and capture --------------------------------------------------
+  - id: AUDIO_RECORD
+    class: Landroid/media/AudioRecord;
+    method: read
+    category: MICROPHONE
+    sensitivity: high
+    permissions: [android.permission.RECORD_AUDIO]
+    label: microphone audio buffer
+  - id: MEDIA_RECORDER_START
+    class: Landroid/media/MediaRecorder;
+    method: start
+    category: MICROPHONE
+    sensitivity: high
+    permissions: [android.permission.RECORD_AUDIO]
+    label: media recording
+  - id: CAMERA_TAKE_PICTURE
+    class: Landroid/hardware/Camera;
+    method: takePicture
+    category: CAMERA
+    sensitivity: high
+    permissions: [android.permission.CAMERA]
+    label: camera capture
+  - id: SENSOR_EVENT
+    class: Landroid/hardware/SensorManager;
+    method: registerListener
+    category: SENSORS
+    sensitivity: low
+    permissions: []
+    label: sensor stream
+  - id: WIFI_SCAN
+    class: Landroid/net/wifi/WifiManager;
+    method: getScanResults
+    category: LOCATION
+    sensitivity: high
+    permissions: [android.permission.ACCESS_FINE_LOCATION]
+    label: nearby Wi-Fi networks (location proxy)
+  - id: BLUETOOTH_BONDED
+    class: Landroid/bluetooth/BluetoothAdapter;
+    method: getBondedDevices
+    category: SENSORS
+    sensitivity: medium
+    permissions: [android.permission.BLUETOOTH_CONNECT]
+    label: paired Bluetooth devices
+
+  # -- credentials and storage ---------------------------------------------
+  - id: SHARED_PREFS_READ
+    class: Landroid/content/SharedPreferences;
+    method: getString
+    category: APP_STORAGE
+    sensitivity: low
+    permissions: []
+    label: stored preference value
+  - id: EXTERNAL_STORAGE_DIR
+    class: Landroid/os/Environment;
+    method: getExternalStorageDirectory
+    category: FILE_STORAGE
+    sensitivity: low
+    permissions: [android.permission.READ_EXTERNAL_STORAGE]
+    label: external storage path

@@ -1,0 +1,4 @@
+<div class="grade-scale" role="img" aria-label="Xavf bahosi: {{ grade }}, A dan F gacha shkalada">
+  {% for g in grades %}<span {% if g.current %}aria-current="true"{% endif %}>{{ g.letter }}</span>{% endfor %}
+</div>
+<p class="grade-caption"><strong>{{ meaning }}.</strong> Xavf koʻrsatkichi: 100 dan {{ score }}.</p>
