@@ -1,0 +1,369 @@
+{
+  "generated_at": "2026-11-25T08:49:49.382224+00:00",
+  "corpus": [
+    {
+      "name": "manifest-vulnerable",
+      "benign": false,
+      "expected": [
+        "M01_DEBUGGABLE",
+        "M02_ALLOW_BACKUP",
+        "M03_CLEARTEXT_TRAFFIC",
+        "M06_EXPORTED_COMPONENT",
+        "M07_WEAK_CUSTOM_PERMISSION",
+        "M08_LOW_MIN_SDK",
+        "M09_STALE_TARGET_SDK",
+        "M10_SHARED_USER_ID",
+        "M11_TASK_HIJACK",
+        "M12_PROVIDER_GRANT_URI",
+        "M13_UNVERIFIED_DEEP_LINK"
+      ],
+      "detected": [
+        "M01_DEBUGGABLE",
+        "M02_ALLOW_BACKUP",
+        "M03_CLEARTEXT_TRAFFIC",
+        "M06_EXPORTED_COMPONENT",
+        "M07_WEAK_CUSTOM_PERMISSION",
+        "M08_LOW_MIN_SDK",
+        "M09_STALE_TARGET_SDK",
+        "M10_SHARED_USER_ID",
+        "M11_TASK_HIJACK",
+        "M12_PROVIDER_GRANT_URI",
+        "M13_UNVERIFIED_DEEP_LINK"
+      ],
+      "true_positives": [
+        "M01_DEBUGGABLE",
+        "M02_ALLOW_BACKUP",
+        "M03_CLEARTEXT_TRAFFIC",
+        "M06_EXPORTED_COMPONENT",
+        "M07_WEAK_CUSTOM_PERMISSION",
+        "M08_LOW_MIN_SDK",
+        "M09_STALE_TARGET_SDK",
+        "M10_SHARED_USER_ID",
+        "M11_TASK_HIJACK",
+        "M12_PROVIDER_GRANT_URI",
+        "M13_UNVERIFIED_DEEP_LINK"
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "confusion": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "duration_s": 0.015,
+      "engine_status": {
+        "E1_MANIFEST": "SUCCEEDED",
+        "E6_SIGNATURE": "SUCCEEDED",
+        "E5_SECRETS": "SUCCEEDED",
+        "E2_CODE_PATTERN": "SKIPPED",
+        "E4_CRYPTO": "SKIPPED",
+        "E3_PRIVACY_FLOW": "SKIPPED"
+      }
+    },
+    {
+      "name": "manifest-hardened",
+      "benign": true,
+      "expected": [],
+      "detected": [],
+      "true_positives": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "confusion": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "duration_s": 0.004,
+      "engine_status": {
+        "E1_MANIFEST": "SUCCEEDED",
+        "E6_SIGNATURE": "SUCCEEDED",
+        "E5_SECRETS": "SUCCEEDED",
+        "E2_CODE_PATTERN": "SKIPPED",
+        "E4_CRYPTO": "SKIPPED",
+        "E3_PRIVACY_FLOW": "SKIPPED"
+      }
+    },
+    {
+      "name": "crypto",
+      "benign": false,
+      "expected": [
+        "C01_WEAK_HASH",
+        "C02_ECB_DEFAULT",
+        "C02_ECB_MODE",
+        "C03_STATIC_IV",
+        "C04_HARDCODED_KEY",
+        "C05_INSECURE_RANDOM",
+        "C06_SEEDED_SECURE_RANDOM",
+        "C07_WEAK_PBE",
+        "C08_TRUST_ALL_MANAGER",
+        "C09_PERMISSIVE_HOSTNAME_VERIFIER",
+        "C10_BROKEN_CIPHER",
+        "C13_OBSOLETE_TLS"
+      ],
+      "detected": [
+        "C01_WEAK_HASH",
+        "C02_ECB_DEFAULT",
+        "C02_ECB_MODE",
+        "C03_STATIC_IV",
+        "C04_HARDCODED_KEY",
+        "C05_INSECURE_RANDOM",
+        "C06_SEEDED_SECURE_RANDOM",
+        "C07_WEAK_PBE",
+        "C08_TRUST_ALL_MANAGER",
+        "C09_PERMISSIVE_HOSTNAME_VERIFIER",
+        "C10_BROKEN_CIPHER",
+        "C13_OBSOLETE_TLS"
+      ],
+      "true_positives": [
+        "C01_WEAK_HASH",
+        "C02_ECB_DEFAULT",
+        "C02_ECB_MODE",
+        "C03_STATIC_IV",
+        "C04_HARDCODED_KEY",
+        "C05_INSECURE_RANDOM",
+        "C06_SEEDED_SECURE_RANDOM",
+        "C07_WEAK_PBE",
+        "C08_TRUST_ALL_MANAGER",
+        "C09_PERMISSIVE_HOSTNAME_VERIFIER",
+        "C10_BROKEN_CIPHER",
+        "C13_OBSOLETE_TLS"
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "confusion": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "duration_s": 0.085,
+      "engine_status": {
+        "E1_MANIFEST": "SUCCEEDED",
+        "E6_SIGNATURE": "SUCCEEDED",
+        "E5_SECRETS": "SUCCEEDED",
+        "E2_CODE_PATTERN": "SUCCEEDED",
+        "E4_CRYPTO": "SUCCEEDED",
+        "E3_PRIVACY_FLOW": "SUCCEEDED"
+      }
+    },
+    {
+      "name": "code-pattern",
+      "benign": false,
+      "expected": [
+        "P01_WORLD_READABLE_PREFS",
+        "P03_RUNTIME_EXEC",
+        "W01_JS_ENABLED_WITH_BRIDGE",
+        "W02_FILE_ACCESS_WITH_JS",
+        "W03_IGNORE_SSL_ERRORS",
+        "W04_DEBUG_WEBVIEW_ENABLED"
+      ],
+      "detected": [
+        "P01_WORLD_READABLE_PREFS",
+        "P03_RUNTIME_EXEC",
+        "W01_JS_ENABLED_WITH_BRIDGE",
+        "W02_FILE_ACCESS_WITH_JS",
+        "W03_IGNORE_SSL_ERRORS",
+        "W04_DEBUG_WEBVIEW_ENABLED"
+      ],
+      "true_positives": [
+        "P01_WORLD_READABLE_PREFS",
+        "P03_RUNTIME_EXEC",
+        "W01_JS_ENABLED_WITH_BRIDGE",
+        "W02_FILE_ACCESS_WITH_JS",
+        "W03_IGNORE_SSL_ERRORS",
+        "W04_DEBUG_WEBVIEW_ENABLED"
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "confusion": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "duration_s": 0.018,
+      "engine_status": {
+        "E1_MANIFEST": "SUCCEEDED",
+        "E6_SIGNATURE": "SUCCEEDED",
+        "E5_SECRETS": "SUCCEEDED",
+        "E2_CODE_PATTERN": "SUCCEEDED",
+        "E4_CRYPTO": "SUCCEEDED",
+        "E3_PRIVACY_FLOW": "SUCCEEDED"
+      }
+    },
+    {
+      "name": "secrets",
+      "benign": false,
+      "expected": [
+        "K01_HARDCODED_CREDENTIAL",
+        "K02_HIGH_ENTROPY_SECRET",
+        "K03_PRIVATE_KEY_MATERIAL",
+        "K05_BACKEND_CREDENTIAL",
+        "K06_UNVERIFIED_ENDPOINT"
+      ],
+      "detected": [
+        "K01_HARDCODED_CREDENTIAL",
+        "K02_HIGH_ENTROPY_SECRET",
+        "K03_PRIVATE_KEY_MATERIAL",
+        "K05_BACKEND_CREDENTIAL",
+        "K06_UNVERIFIED_ENDPOINT"
+      ],
+      "true_positives": [
+        "K01_HARDCODED_CREDENTIAL",
+        "K02_HIGH_ENTROPY_SECRET",
+        "K03_PRIVATE_KEY_MATERIAL",
+        "K05_BACKEND_CREDENTIAL",
+        "K06_UNVERIFIED_ENDPOINT"
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "confusion": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "duration_s": 0.009,
+      "engine_status": {
+        "E1_MANIFEST": "SUCCEEDED",
+        "E6_SIGNATURE": "SUCCEEDED",
+        "E5_SECRETS": "SUCCEEDED",
+        "E2_CODE_PATTERN": "SKIPPED",
+        "E4_CRYPTO": "SKIPPED",
+        "E3_PRIVACY_FLOW": "SKIPPED"
+      }
+    }
+  ],
+  "aggregate": {
+    "overall": {
+      "tp": 34,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "by_engine": {
+      "E1_MANIFEST": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "E2_CODE_PATTERN": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "E4_CRYPTO": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "E5_SECRETS": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "by_masvs_group": {
+      "MASVS-AUTH": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "MASVS-CODE": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "MASVS-CRYPTO": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "MASVS-NETWORK": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "MASVS-PLATFORM": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "MASVS-RESILIENCE": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "MASVS-STORAGE": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    }
+  },
+  "ablation": {
+    "provider": "faithful-oracle",
+    "total_true_positives": 44,
+    "total_false_positives": 0,
+    "false_positives_removed": 0,
+    "false_positive_reduction": 0.0,
+    "true_positives_wrongly_suppressed": 0,
+    "true_positive_suppression_rate": 0.0,
+    "critical_true_positives": 8,
+    "critical_suppressed": 0,
+    "verdict_agreement": 1.0,
+    "wrongly_suppressed": []
+  },
+  "notes": {
+    "granularity": "rule-id per APK; crypto/pattern carry their benign twin in-APK",
+    "decompile": "engines run without JADX; no detection depends on it",
+    "ablation_provider_default": "faithful-oracle (offline baseline, not a measured model)"
+  }
+}

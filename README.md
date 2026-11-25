@@ -38,6 +38,27 @@ something was, so it drops into a CI job. `--list-rules` prints the catalogue,
 (needs a JVM). This is also the harness the evaluation phase runs over a benchmark
 corpus.
 
+## Evaluation
+
+The scientific core (`docs/ARCHITECTURE.md` §10). One command runs the crafted
+corpus through the engines, scores it against ground truth, runs the AI-triage
+ablation, prints the tables and writes `apkaudit/evaluation/results/latest.json`:
+
+```bash
+python -m apkaudit.evaluation.report
+```
+
+The corpus is the in-process crafted corpus (`tests/fixtures` — a minimal AXML
+encoder and DEX assembler), each APK paired with the exact findings it should
+produce, so every number traces to a ground truth with no Android SDK and no
+download. It reports precision/recall/F1 overall, per engine and per MASVS group,
+and the AI layer as a *filter* — false-positive reduction and, the headline, true
+positives wrongly suppressed. Exit status is non-zero on any miss, false positive
+or suppressed critical, so it is a CI gate. The ablation runs offline against a
+faithful-oracle baseline by default; `--ai-provider anthropic` (or `ollama`)
+produces the measured filter number when a provider is reachable. DroidBench and
+Ghera are not bundled (they need building from old Gradle); the crafted corpus is.
+
 ## Tests
 
 ```bash
