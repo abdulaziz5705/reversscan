@@ -817,18 +817,23 @@ Recorded against the plan above so the gap between design and code stays visible
 | P0 Foundation | **Done** | Compose stack, Django 5.2 LTS, custom user, upload + attestation, owner-scoped API |
 | P1 Extraction | **Done** | `safe_zip`, androguard adapter, `AnalysisContext`, JADX in the `analyzer` container |
 | P2 E1 + E6 | **Done** | 16 manifest rules, 7 signing rules |
-| P3 Rule engine + E2 | **Not started** | The declarative YAML pack and the mobsfscan bridge. Engines currently define rules in Python with the same metadata shape, so the loader is additive |
+| P3 Rule engine + E2 | **Done** (native pack) | `apkaudit/rules/` — pydantic rule schema, YAML loader with content digest, and the E2 engine (`apkaudit/engines/codepattern/`) running 9 declarative rules across two packs (webview, platform). The mobsfscan bridge is still not wired; the native declarative pack is, and E2 is registered like any other engine |
 | P4 E5 secrets | **Done** | 6 rules, 25 patterns, entropy + context layers, no-plaintext storage, audited reveal |
 | P5 E4 crypto | **Done** | 15 rule ids (14 documented rules), backward constant slicing |
 | P6 E3 privacy flow | **Done** | 29 sources, 37 sinks, register-level taint, backward-from-sink reachability, confidence tiers |
-| P7 AI triage | **Not started** | Provider abstraction, schema, guardrails, cache |
-| P8 Reporting + UI | **Partial** | HTML report and findings UI exist; PDF and SARIF export do not |
-| P9 Evaluation | **Not started** | The CLI (`apkaudit.engines.cli`) is the harness it will run on |
+| P7 AI triage | **Done** | `apkaudit/ai/` (app label `ai_engine`): provider abstraction (anthropic/openai/ollama/null) with a degradation chain, closed pydantic response schema, prompt-injection guardrails, content-keyed response cache, per-scan token budget, suppression floor (confident FALSE_POSITIVE only, never CRITICAL), `AIFeedback` for the false-negative metric, Celery `triage_findings` task on the `ai` queue, and the UI + report surfaces |
+| P8 Reporting + UI | **Done** | HTML report and findings UI; PDF (WeasyPrint, shared body template), SARIF 2.1.0 (suppressions + confidence envelope), raw JSON; `Report` rows with checksum and staleness rebuild; version-over-version `ScanDiff` with a compare page |
+| P9 Evaluation | **Not started** | The CLI (`apkaudit.engines.cli`) is the harness it will run on; the DroidBench/Ghera corpus harness and the AI ablation are not built |
 | P10 Hardening | **Partial** | Security tests, licence-boundary test, engine budgets, CI workflow, retention command all in place; threat-model doc not written |
 
 **Test suite:** engine and security tests run without a database; the full suite
 needs PostgreSQL. Both run in CI, along with ruff, a missing-migrations check,
 `check --deploy`, `pip-audit`, and a container build that asserts JADX is usable.
+PostgreSQL (`config.settings.test`) is the canonical target and the one CI runs;
+`config.settings.test_sqlite` exists only so the full suite can run on a machine
+without a database or Docker, and because SQLite does not enforce `max_length` or
+match PostgreSQL's constraint timing, it is a convenience, not a substitute —
+anything about to be released is checked on PostgreSQL.
 
 **Access and language (changed after the original design).** The site runs open:
 no account or login, every analysis public (`OPEN_ACCESS = True`, see

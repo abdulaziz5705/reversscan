@@ -46,8 +46,16 @@ corpus.
 ```
 
 ```bash
-# Full suite including Django/API: needs PostgreSQL, so run inside the stack
+# Full suite including Django/API: needs PostgreSQL, so run inside the stack.
+# This is the canonical target and the one CI runs.
 docker compose run --rm -e DJANGO_SETTINGS_MODULE=config.settings.test web python -m pytest tests -q
+```
+
+```bash
+# Full suite without Docker or PostgreSQL — a convenience on a bare dev machine,
+# not a substitute: SQLite does not enforce field lengths, so release checks run
+# on PostgreSQL above.
+.venv/Scripts/python -m pytest tests --ds=config.settings.test_sqlite -q
 ```
 
 Test APKs are generated in-process: `tests/fixtures/apk_builder.py` is a minimal
@@ -75,10 +83,14 @@ apkaudit/engines/    detection engines — pure Python, no Django imports (enfor
   manifest/          E1 — manifest & configuration      (16 rules)
   signature/         E6 — signing & integrity            (7 rules)
   secrets/           E5 — embedded credentials           (6 rules)
+  codepattern/       E2 — declarative code patterns      (9 rules, from rules/packs/*.yaml)
   crypto/            E4 — cryptographic misuse          (15 rules)
   privacyflow/       E3 — permission → source → sink     (5 rules)
+apkaudit/rules/      E2 rule schema, loader, and YAML packs (webview, platform)
+apkaudit/ai/         L3 AI triage (app label ai_engine): providers, schema,
+                     guardrails, cache, budget — annotates, never creates, findings
 apkaudit/{users,projects,scans,findings}/   Django apps
-apkaudit/reporting/  report context + templates
+apkaudit/reporting/  report context, templates, PDF/SARIF/JSON export, scan diff
 apkaudit/standards/  MASVS catalogue
 compose/             Dockerfiles and entrypoints
 tests/               engines/, security/, django/, fixtures/
