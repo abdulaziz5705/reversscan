@@ -2,7 +2,7 @@ import logging
 
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, render
 
@@ -83,12 +83,17 @@ def _comparable_scan(scan, user):
     """
     if scan.status != ScanStatus.COMPLETED or not scan.artifact.package_name:
         return None
+    # "Earlier" is ordered by (created_at, pk), not created_at alone: two scans
+    # created in the same request — or the same fast test — share an auto_now_add
+    # timestamp to the microsecond, and a strict created_at < would then exclude
+    # the one that is genuinely the previous scan. The pk tie-break makes it
+    # deterministic regardless of timestamp resolution.
     return (Scan.objects.for_user(user)
-            .filter(artifact__package_name=scan.artifact.package_name,
-                    status=ScanStatus.COMPLETED, created_at__lt=scan.created_at)
-            .exclude(pk=scan.pk)
+            .filter(artifact__package_name=scan.artifact.package_name, status=ScanStatus.COMPLETED)
+            .filter(Q(created_at__lt=scan.created_at)
+                    | Q(created_at=scan.created_at, pk__lt=scan.pk))
             .select_related("artifact")
-            .order_by("-created_at")
+            .order_by("-created_at", "-pk")
             .first())
 
 
