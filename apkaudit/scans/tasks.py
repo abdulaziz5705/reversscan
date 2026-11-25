@@ -45,10 +45,15 @@ def run_scan(self, scan_id: int) -> dict:
     scan.status = ScanStatus.RUNNING
     scan.started_at = timezone.now()
     scan.celery_task_id = self.request.id or scan.celery_task_id
+    from apkaudit.rules.loader import pack_digest
+
     scan.tool_versions = {
         "androguard": getattr(androguard, "__version__", "?"),
         "jadx": "available" if jadx_available(cfg) else "unavailable",
         "rule_pack": RULE_PACK_VERSION,
+        # The declarative E2 packs have their own content digest, so a report
+        # states exactly which pattern rules produced its findings.
+        "pattern_pack": pack_digest(),
     }
     scan.save(update_fields=["status", "started_at", "celery_task_id", "tool_versions"])
 

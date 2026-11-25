@@ -1,0 +1,138 @@
+# WebView and platform-interaction rules — E2 (code pattern).
+#
+# These are the canonical declarative-rule targets: the risk is a specific API
+# called with a specific argument, in code, and the whole rule is "this call,
+# this value, (and not this mitigating call)". None of it needs a data-flow or a
+# slice beyond resolving one constant argument, so none of it belongs in a
+# hand-written engine. A supervisor can read this file against the MASTG WebView
+# tests and check every rule by eye.
+#
+# Scope is `class` for the WebView settings rules because the dangerous
+# configuration (enable JavaScript, add a JS interface) and the mitigation
+# (set a safe browsing or a restricted client) are routinely spread across a
+# class's methods — onCreate configures, a helper adds the interface. A method
+# scope would miss the pairing.
+
+pack: webview
+version: "2026.11.1"
+description: WebView configuration and JavaScript-bridge weaknesses.
+
+rules:
+  - id: W01_JS_ENABLED_WITH_BRIDGE
+    title: WebView exposes a JavaScript interface to loaded content
+    description: >
+      The WebView has JavaScript enabled and registers a Java object as a
+      JavaScript interface with addJavascriptInterface. Any page the WebView
+      loads — including one reached through a redirect or an injected frame — can
+      call the exposed object's @JavascriptInterface methods. On API 16 and below
+      every public method was reachable; even above it, the exposed surface is
+      attacker-controlled script calling into app code.
+    remediation: >
+      Avoid addJavascriptInterface for content that is not fully under your
+      control. If a bridge is required, load only trusted, pinned content over
+      HTTPS, annotate only the intended methods with @JavascriptInterface, and
+      set a minSdkVersion of 17 or above.
+    severity: HIGH
+    confidence: MEDIUM
+    scope: class
+    data_category: ""
+    app_code_only: true
+    masvs: [MASVS-PLATFORM-2, MASVS-CODE-4]
+    maswe: [MASWE-0069]
+    cwe: [749]
+    mastg: [MASTG-TEST-0031]
+    match:
+      all:
+        - call:
+            class: Landroid/webkit/WebSettings;
+            method: setJavaScriptEnabled
+            arg: {index: 0, is: true}
+        - call:
+            class: Landroid/webkit/WebView;
+            method: addJavascriptInterface
+
+  - id: W02_FILE_ACCESS_WITH_JS
+    title: WebView allows file-system access with JavaScript enabled
+    description: >
+      The WebView enables JavaScript and leaves file access on
+      (setAllowFileAccess(true), or setAllowFileAccessFromFileURLs /
+      setAllowUniversalAccessFromFileURLs true). Script running from a file URL
+      can then read other files in the app's sandbox, turning a rendering bug or
+      a malicious local file into local-file disclosure.
+    remediation: >
+      Call setAllowFileAccessFromFileURLs(false) and
+      setAllowUniversalAccessFromFileURLs(false), and setAllowFileAccess(false)
+      unless file loading is genuinely required. Prefer WebViewAssetLoader for
+      bundled content.
+    severity: MEDIUM
+    confidence: MEDIUM
+    scope: class
+    app_code_only: true
+    masvs: [MASVS-PLATFORM-2]
+    maswe: [MASWE-0070]
+    cwe: [200]
+    mastg: [MASTG-TEST-0033]
+    match:
+      all:
+        - call:
+            class: Landroid/webkit/WebSettings;
+            method: setJavaScriptEnabled
+            arg: {index: 0, is: true}
+        - any:
+            - call:
+                class: Landroid/webkit/WebSettings;
+                method: setAllowUniversalAccessFromFileURLs
+                arg: {index: 0, is: true}
+            - call:
+                class: Landroid/webkit/WebSettings;
+                method: setAllowFileAccessFromFileURLs
+                arg: {index: 0, is: true}
+
+  - id: W03_IGNORE_SSL_ERRORS
+    title: WebView proceeds past TLS certificate errors
+    description: >
+      A WebViewClient overrides onReceivedSslError with a body that only calls
+      proceed(), so the WebView continues loading a page whose certificate did
+      not validate. This defeats transport security for everything the WebView
+      loads: a network attacker can present any certificate and the content is
+      accepted.
+    remediation: >
+      Remove the onReceivedSslError override, or call handler.cancel() on an
+      invalid certificate. Never call proceed() unconditionally. If a specific
+      self-signed certificate must be trusted, pin it explicitly rather than
+      accepting all errors.
+    severity: HIGH
+    confidence: MEDIUM
+    scope: class
+    app_code_only: true
+    masvs: [MASVS-NETWORK-1, MASVS-NETWORK-2]
+    maswe: [MASWE-0052]
+    cwe: [295]
+    mastg: [MASTG-TEST-0028]
+    match:
+      all:
+        - extends: Landroid/webkit/WebViewClient;
+        - empty_override: onReceivedSslError
+
+  - id: W04_DEBUG_WEBVIEW_ENABLED
+    title: WebView contents debugging is enabled
+    description: >
+      setWebContentsDebuggingEnabled(true) exposes the WebView to Chrome DevTools
+      over a local socket for any app with the debugger, and on a rooted or
+      developer device to any process that can reach it. Shipped in a release
+      build it leaks the WebView's DOM, local storage and JavaScript context.
+    remediation: >
+      Gate setWebContentsDebuggingEnabled on BuildConfig.DEBUG, or remove it from
+      release builds entirely.
+    severity: LOW
+    confidence: HIGH
+    scope: method
+    app_code_only: true
+    masvs: [MASVS-RESILIENCE-4]
+    maswe: [MASWE-0067]
+    cwe: [489]
+    match:
+      call:
+        class: Landroid/webkit/WebView;
+        method: setWebContentsDebuggingEnabled
+        arg: {index: 0, is: true}

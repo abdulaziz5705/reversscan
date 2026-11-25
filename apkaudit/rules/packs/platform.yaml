@@ -1,0 +1,147 @@
+# Platform-interaction and unsafe-API rules — E2 (code pattern).
+#
+# Each is a call (sometimes with a constant argument) that is a weakness on its
+# own, independent of data flow. They sit in a declarative pack for the same
+# reason as the WebView rules: the whole rule is in the data, and the engine that
+# runs it is the same machinery.
+
+pack: platform
+version: "2026.11.1"
+description: Unsafe platform APIs and insecure defaults.
+
+rules:
+  - id: P01_WORLD_READABLE_PREFS
+    title: Shared preferences created in a world-readable or -writable mode
+    description: >
+      getSharedPreferences or openFileOutput is called with MODE_WORLD_READABLE
+      (1) or MODE_WORLD_WRITEABLE (2). These modes let any other app on the device
+      read or write the file, so anything stored in it — tokens, identifiers,
+      preferences — is shared across the device. They were deprecated in API 17
+      and throw on API 24+, but older code and lower minSdk values still ship them.
+    remediation: >
+      Use MODE_PRIVATE (0). For data shared deliberately with another app, use a
+      ContentProvider with an explicit permission, not a world-accessible file.
+    severity: HIGH
+    confidence: HIGH
+    scope: method
+    app_code_only: true
+    masvs: [MASVS-STORAGE-2, MASVS-PLATFORM-2]
+    maswe: [MASWE-0008]
+    cwe: [276]
+    mastg: [MASTG-TEST-0001]
+    match:
+      any:
+        - call:
+            class: Landroid/content/Context;
+            method: getSharedPreferences
+            arg: {index: 1, equals: 1}
+        - call:
+            class: Landroid/content/Context;
+            method: getSharedPreferences
+            arg: {index: 1, equals: 2}
+        - call:
+            class: Landroid/content/Context;
+            method: openFileOutput
+            arg: {index: 1, equals: 1}
+        - call:
+            class: Landroid/content/Context;
+            method: openFileOutput
+            arg: {index: 1, equals: 2}
+
+  - id: P02_DYNAMIC_CODE_LOADING
+    title: Application loads code at runtime
+    description: >
+      The app constructs a DexClassLoader or PathClassLoader, so code outside the
+      analysed DEX is loaded and executed at runtime. The code that runs is not
+      the code that was analysed or signed: if the loaded file can be replaced
+      (external storage, an unverified download) it becomes arbitrary code
+      execution, and even when it cannot, static analysis cannot see what runs.
+    remediation: >
+      Avoid loading code from outside the APK. If a plugin mechanism is required,
+      load only from internal storage you control, verify a signature over the
+      file before loading, and never load from external or world-writable storage.
+    severity: MEDIUM
+    confidence: HIGH
+    scope: method
+    app_code_only: false
+    masvs: [MASVS-CODE-4, MASVS-RESILIENCE-3]
+    maswe: [MASWE-0071]
+    cwe: [494]
+    mastg: [MASTG-TEST-0030]
+    match:
+      any:
+        - call: {class: "Ldalvik/system/DexClassLoader;", method: "<init>"}
+        - call: {class: "Ldalvik/system/PathClassLoader;", method: "<init>"}
+        - call: {class: "Ldalvik/system/InMemoryDexClassLoader;", method: "<init>"}
+
+  - id: P03_RUNTIME_EXEC
+    title: Application executes an external command
+    description: >
+      Runtime.exec or a ProcessBuilder is used to run an external process. On
+      Android this is almost always either a misplaced desktop idiom or an attempt
+      to run a shell command, and when any part of the command string is derived
+      from input it is command injection. It also commonly indicates root-detection
+      or anti-analysis code (`su`, `which`, `getprop`).
+    remediation: >
+      Replace shell-outs with the platform API for the task. If a subprocess is
+      unavoidable, never build the command from dynamic input and pass arguments
+      as an array rather than a single string.
+    severity: MEDIUM
+    confidence: MEDIUM
+    scope: method
+    app_code_only: false
+    masvs: [MASVS-CODE-4]
+    maswe: [MASWE-0070]
+    cwe: [78]
+    match:
+      any:
+        - call: {class: "Ljava/lang/Runtime;", method: exec}
+        - call: {class: "Ljava/lang/ProcessBuilder;", method: start}
+
+  - id: P04_EXTERNAL_STORAGE_WRITE
+    title: Application writes to shared external storage
+    description: >
+      The app resolves a shared external-storage directory
+      (getExternalStorageDirectory / getExternalStoragePublicDirectory). Files
+      there are world-readable to any app with storage access and survive
+      uninstall, so sensitive data written to them leaks across apps and persists.
+      This is an indicator to review alongside what is written, not proof of
+      exposure on its own.
+    remediation: >
+      Keep private data in internal storage (getFilesDir) or app-specific external
+      storage (getExternalFilesDir), which is scoped to the app. Reserve shared
+      storage for user media the user expects other apps to see.
+    severity: LOW
+    confidence: MEDIUM
+    scope: method
+    app_code_only: true
+    data_category: STORAGE
+    masvs: [MASVS-STORAGE-2]
+    maswe: [MASWE-0007]
+    cwe: [200]
+    match:
+      any:
+        - call: {class: "Landroid/os/Environment;", method: getExternalStorageDirectory}
+        - call: {class: "Landroid/os/Environment;", method: getExternalStoragePublicDirectory}
+
+  - id: P05_INSTALL_PACKAGES_INTENT
+    title: Application installs packages from an unverified source
+    description: >
+      The app constructs an ACTION_INSTALL_PACKAGE or
+      ACTION_VIEW intent for an APK, or calls the PackageInstaller, which prompts
+      the user to install another application. If the installed file can be
+      influenced by an attacker this is a malware-delivery vector, and it is a
+      pattern worth surfacing in any audit.
+    remediation: >
+      Prefer directing users to the Play Store. If you must install an APK,
+      download it over a pinned HTTPS connection to internal storage and verify
+      its signature before invoking the installer.
+    severity: LOW
+    confidence: LOW
+    scope: app
+    app_code_only: true
+    masvs: [MASVS-CODE-4]
+    cwe: [494]
+    match:
+      string:
+        matches: "android\\.intent\\.action\\.INSTALL_PACKAGE"

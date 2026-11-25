@@ -224,6 +224,7 @@ ANALYSIS = {
         "E1_MANIFEST": 60,
         "E6_SIGNATURE": 60,
         "E5_SECRETS": 300,
+        "E2_CODE_PATTERN": 300,
         "E4_CRYPTO": 300,
         "E3_PRIVACY_FLOW": 600,
     },

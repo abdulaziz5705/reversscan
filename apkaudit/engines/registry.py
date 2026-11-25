@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .base import Engine, RuleMeta
+from .codepattern import CodePatternEngine
 from .crypto import CryptoEngine
 from .manifest import ManifestEngine
 from .privacyflow import PrivacyFlowEngine
@@ -12,16 +13,19 @@ ENGINES: dict[str, type[Engine]] = {
     ManifestEngine.engine_id: ManifestEngine,
     SignatureEngine.engine_id: SignatureEngine,
     SecretsEngine.engine_id: SecretsEngine,
+    CodePatternEngine.engine_id: CodePatternEngine,
     CryptoEngine.engine_id: CryptoEngine,
     PrivacyFlowEngine.engine_id: PrivacyFlowEngine,
 }
 
 # Ordered for the UI; cheap engines first so progress is visible early, and the
-# call-graph-heavy privacy engine last.
+# call-graph-heavy privacy engine last. E2 reuses the same decoded-method and
+# xref machinery as E4, so it sits next to it.
 ENGINE_ORDER: list[str] = [
     ManifestEngine.engine_id,
     SignatureEngine.engine_id,
     SecretsEngine.engine_id,
+    CodePatternEngine.engine_id,
     CryptoEngine.engine_id,
     PrivacyFlowEngine.engine_id,
 ]

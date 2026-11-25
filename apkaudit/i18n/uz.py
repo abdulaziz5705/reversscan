@@ -416,6 +416,87 @@ RULES: dict[str, tuple[str, str, str]] = {
         "uzatishni toʻxtating: SDK ning oʻz qayta oʻrnatiladigan identifikatoridan foydalaning yoki "
         "foydalanuvchi rozilik bermaguncha yigʻishni oʻchiring.",
     ),
+
+    # E2 — kod shablonlari (YAML qoida paketlari)
+    "W01_JS_ENABLED_WITH_BRIDGE": (
+        "WebView yuklangan kontentga JavaScript interfeysini ochadi",
+        "WebView da JavaScript yoqilgan va addJavascriptInterface orqali Java obyekti JavaScript ga "
+        "berilgan. WebView yuklaydigan istalgan sahifa — shu jumladan qayta yoʻnaltirish yoki "
+        "joylashtirilgan freym orqali kelgani — ochilgan obyektning @JavascriptInterface metodlarini "
+        "chaqira oladi: bu hujumchi boshqaradigan skript ilova kodiga kirishi demakdir.",
+        "Toʻliq nazoratingizda boʻlmagan kontent uchun addJavascriptInterface dan voz keching. Agar "
+        "koʻprik zarur boʻlsa, faqat ishonchli, pinlangan HTTPS kontentini yuklang, faqat kerakli "
+        "metodlarni @JavascriptInterface bilan belgilang va minSdkVersion ni 17 yoki undan yuqori qiling.",
+    ),
+    "W02_FILE_ACCESS_WITH_JS": (
+        "WebView JavaScript yoqilgan holda fayl tizimiga kirishga ruxsat beradi",
+        "WebView JavaScript ni yoqadi va fayllarga kirishni ochiq qoldiradi "
+        "(setAllowUniversalAccessFromFileURLs yoki setAllowFileAccessFromFileURLs true). file:// "
+        "manzilidan ishlayotgan skript ilovaning boshqa fayllarini oʻqishi mumkin boʻlib, bu mahalliy "
+        "fayllarning oshkor boʻlishiga olib keladi.",
+        "setAllowFileAccessFromFileURLs(false) va setAllowUniversalAccessFromFileURLs(false) qiling, "
+        "fayl yuklash zarur boʻlmasa setAllowFileAccess(false) ham qiling. Paketdagi kontent uchun "
+        "WebViewAssetLoader dan foydalaning.",
+    ),
+    "W03_IGNORE_SSL_ERRORS": (
+        "WebView TLS sertifikat xatolarini eʼtiborsiz qoldiradi",
+        "WebViewClient onReceivedSslError metodini faqat proceed() chaqiradigan boʻsh tana bilan qayta "
+        "aniqlaydi, shuning uchun WebView sertifikati tekshiruvdan oʻtmagan sahifani ham yuklaydi. Bu "
+        "WebView yuklaydigan hamma narsa uchun transport xavfsizligini buzadi.",
+        "onReceivedSslError ni olib tashlang yoki notoʻgʻri sertifikatda handler.cancel() chaqiring. "
+        "proceed() ni hech qachon shartsiz chaqirmang. Agar muayyan sertifikatga ishonish kerak boʻlsa, "
+        "barcha xatolarni qabul qilish oʻrniga uni aniq pinlang.",
+    ),
+    "W04_DEBUG_WEBVIEW_ENABLED": (
+        "WebView kontentini debug qilish yoqilgan",
+        "setWebContentsDebuggingEnabled(true) WebView ni mahalliy soket orqali Chrome DevTools ga ochadi. "
+        "Reliz buildida bu WebView ning DOM, mahalliy xotira va JavaScript kontekstini oshkor qiladi.",
+        "setWebContentsDebuggingEnabled ni BuildConfig.DEBUG bilan cheklang yoki reliz buildidan butunlay "
+        "olib tashlang.",
+    ),
+    "P01_WORLD_READABLE_PREFS": (
+        "Sozlamalar dunyoga ochiq rejimda yaratilgan",
+        "getSharedPreferences yoki openFileOutput MODE_WORLD_READABLE (1) yoki MODE_WORLD_WRITEABLE (2) "
+        "bilan chaqirilgan. Bu rejimlar faylni qurilmadagi istalgan boshqa ilovaga oʻqish yoki yozish "
+        "imkonini beradi, shuning uchun unda saqlangan tokenlar va identifikatorlar ilovalar aro boʻlinadi.",
+        "MODE_PRIVATE (0) dan foydalaning. Boshqa ilova bilan ataylab boʻlishiladigan maʼlumot uchun "
+        "dunyoga ochiq fayl emas, aniq ruxsatli ContentProvider ishlating.",
+    ),
+    "P02_DYNAMIC_CODE_LOADING": (
+        "Ilova ish vaqtida kod yuklaydi",
+        "Ilova DexClassLoader yoki PathClassLoader quradi, shuning uchun tahlil qilingan DEX dan tashqaridagi "
+        "kod ish vaqtida yuklanadi va bajariladi. Bajariladigan kod tahlil qilingan yoki imzolangan kod emas: "
+        "agar yuklanadigan faylni almashtirish mumkin boʻlsa, bu ixtiyoriy kod bajarilishiga aylanadi.",
+        "APK dan tashqaridan kod yuklashdan voz keching. Agar plagin mexanizmi kerak boʻlsa, faqat oʻzingiz "
+        "nazorat qiladigan ichki xotiradan yuklang va yuklashdan oldin fayl imzosini tekshiring.",
+    ),
+    "P03_RUNTIME_EXEC": (
+        "Ilova tashqi buyruqni bajaradi",
+        "Runtime.exec yoki ProcessBuilder tashqi jarayonni ishga tushirish uchun ishlatilgan. Android da bu "
+        "deyarli har doim shell buyrugʻini bajarish urinishi boʻlib, buyruq satrining biror qismi kirishdan "
+        "olinsa, bu buyruq inyeksiyasidir. Koʻpincha bu root-aniqlash yoki tahlilga qarshi kodni bildiradi.",
+        "Shell chaqiruvlarini vazifa uchun moʻljallangan platforma API si bilan almashtiring. Jarayon zarur "
+        "boʻlsa, buyruqni hech qachon dinamik kirishdan qurmang va argumentlarni bitta satr emas, massiv "
+        "sifatida uzating.",
+    ),
+    "P04_EXTERNAL_STORAGE_WRITE": (
+        "Ilova umumiy tashqi xotiraga yozadi",
+        "Ilova umumiy tashqi xotira papkasini oladi (getExternalStorageDirectory / "
+        "getExternalStoragePublicDirectory). U yerdagi fayllar xotiraga kirish huquqi boʻlgan har qanday "
+        "ilovaga ochiq va ilova oʻchirilgandan keyin ham saqlanib qoladi. Bu — koʻrib chiqiladigan belgi, "
+        "oʻz-oʻzidan oshkor boʻlish isboti emas.",
+        "Shaxsiy maʼlumotni ichki xotirada (getFilesDir) yoki ilovaga xos tashqi xotirada "
+        "(getExternalFilesDir) saqlang. Umumiy xotirani foydalanuvchi boshqa ilovalar koʻrishini kutadigan "
+        "media fayllar uchun qoldiring.",
+    ),
+    "P05_INSTALL_PACKAGES_INTENT": (
+        "Ilova tekshirilmagan manbadan paket oʻrnatadi",
+        "Ilova APK uchun ACTION_INSTALL_PACKAGE intenti quradi yoki PackageInstaller ni chaqiradi, bu "
+        "foydalanuvchini boshqa ilovani oʻrnatishga undaydi. Agar oʻrnatiladigan faylga hujumchi taʼsir qila "
+        "olsa, bu zararli dastur yetkazish yoʻli boʻladi.",
+        "Foydalanuvchilarni Play Store ga yoʻnaltirishni afzal koʻring. APK oʻrnatish zarur boʻlsa, uni "
+        "pinlangan HTTPS orqali ichki xotiraga yuklang va oʻrnatuvchini chaqirishdan oldin imzosini tekshiring.",
+    ),
 }
 
 # -- engines: engine_id -> (name, what it checks) -----------------------------
@@ -428,6 +509,9 @@ ENGINES: dict[str, tuple[str, str]] = {
     "E5_SECRETS": ("Maxfiy kalitlar",
                    "Paketda qolib ketgan API kalitlari, tokenlar, yopiq kalitlar va maʼlumotlar bazasi "
                    "parollari."),
+    "E2_CODE_PATTERN": ("Kod shablonlari",
+                        "Xavfli API chaqiruvlari: JavaScript yoqilgan WebView koʻpriklari, dunyoga ochiq "
+                        "fayllar, ish vaqtida kod yuklash va tashqi buyruq bajarish. Qoidalar YAML paketda."),
     "E4_CRYPTO": ("Kriptografiya xatolari",
                   "Buzilgan xeshlar, ECB rejimi, kodga yozilgan kalitlar va har qanday sertifikatni qabul "
                   "qiladigan tekshiruvlar."),
