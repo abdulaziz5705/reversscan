@@ -10,4 +10,6 @@ urlpatterns = [
     path("<int:pk>/report/", views.scan_report, name="report"),
     # One route per format, so a link in an email or a CI job is stable.
     path("<int:pk>/report/<slug:fmt>/", views.scan_report_file, name="report_file"),
+    # Version-over-version comparison: base..head by finding fingerprint.
+    path("<int:base_pk>/compare/<int:head_pk>/", views.scan_compare, name="compare"),
 ]

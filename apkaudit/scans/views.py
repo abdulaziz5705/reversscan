@@ -59,6 +59,7 @@ def scan_detail(request, pk: int):
         "category_facets": _category_facets(scan),
         "ai_run": _ai_run(scan),
         "ai_pending": _ai_pending(scan),
+        "comparable": _comparable_scan(scan, request.user),
         "show_fp": show_fp,
         "distribution": severity_distribution(scan.summary.get("by_severity", {})),
     })
@@ -70,6 +71,25 @@ def _ai_run(scan):
         return scan.ai_run
     except ObjectDoesNotExist:
         return None
+
+
+def _comparable_scan(scan, user):
+    """
+    The most recent earlier completed scan of the same package, or None.
+
+    This is what makes the diff discoverable without a project-management UI: on
+    a second submission of an app, the detail page offers to compare against the
+    previous one. Matched on package name — the same app, a different build.
+    """
+    if scan.status != ScanStatus.COMPLETED or not scan.artifact.package_name:
+        return None
+    return (Scan.objects.for_user(user)
+            .filter(artifact__package_name=scan.artifact.package_name,
+                    status=ScanStatus.COMPLETED, created_at__lt=scan.created_at)
+            .exclude(pk=scan.pk)
+            .select_related("artifact")
+            .order_by("-created_at")
+            .first())
 
 
 def _ai_pending(scan) -> bool:
@@ -133,6 +153,23 @@ def scan_status(request, pk: int):
 def scan_report(request, pk: int):
     scan = get_object_or_404(Scan.objects.for_user(request.user).select_related("artifact"), pk=pk)
     return render(request, "report/report.html", report_context(scan))
+
+
+@access_required
+def scan_compare(request, base_pk: int, head_pk: int):
+    """
+    Compare two completed scans by finding fingerprint: fixed, introduced, still
+    open. Both must be visible to the requester, so a comparison cannot leak a
+    finding from a scan the user could not otherwise see.
+    """
+    from .services.diff import diff_scans
+
+    base = get_object_or_404(Scan.objects.for_user(request.user).select_related("artifact"), pk=base_pk)
+    head = get_object_or_404(Scan.objects.for_user(request.user).select_related("artifact"), pk=head_pk)
+    diff = diff_scans(base, head)
+    return render(request, "scans/compare.html", {
+        "base": base, "head": head, "diff": diff, "summary": diff.summary(),
+    })
 
 
 @access_required

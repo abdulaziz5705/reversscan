@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load amas %}
+{% block title %}Taqqoslash: {{ head.artifact.label }}{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Joylashuv">
+  <a href="{% url 'scans:detail' head.pk %}">{{ head.artifact.label }}</a> / Versiyalarni solishtirish
+</nav>
+
+<header class="section-head">
+  <h1>Ikki tahlilni solishtirish</h1>
+</header>
+
+<div class="compare-heads">
+  <div class="compare-col">
+    <span class="compare-role">Oldingi</span>
+    <a href="{% url 'scans:detail' base.pk %}">{{ base.artifact.label }}</a>
+    <span class="muted small">{{ base.artifact.version_name|default:base.artifact.sha256|slice:":12" }} · {{ base.finished_at|date:"j E Y" }}</span>
+    {% if base.risk_grade %}<span class="grade-chip grade-{{ base.risk_grade }}">{{ base.risk_grade }}</span>{% endif %}
+  </div>
+  <div class="compare-arrow" aria-hidden="true">→</div>
+  <div class="compare-col">
+    <span class="compare-role">Yangi</span>
+    <a href="{% url 'scans:detail' head.pk %}">{{ head.artifact.label }}</a>
+    <span class="muted small">{{ head.artifact.version_name|default:head.artifact.sha256|slice:":12" }} · {{ head.finished_at|date:"j E Y" }}</span>
+    {% if head.risk_grade %}<span class="grade-chip grade-{{ head.risk_grade }}">{{ head.risk_grade }}</span>{% endif %}
+  </div>
+</div>
+
+<div class="compare-verdict {% if summary.is_improvement %}is-better{% elif summary.net_weighted_change > 0 %}is-worse{% endif %}">
+  {% if summary.is_improvement %}
+    <strong>Yaxshilanish.</strong> {{ summary.fixed }} ta topilma tuzatilgan,
+    {{ summary.introduced }} tasi yangi.
+  {% elif summary.net_weighted_change > 0 %}
+    <strong>Holat yomonlashgan.</strong> {{ summary.introduced }} ta yangi topilma qoʻshilgan,
+    {{ summary.fixed }} tasi tuzatilgan.
+  {% else %}
+    <strong>Jiddiy oʻzgarish yoʻq.</strong> {{ summary.fixed }} ta tuzatilgan, {{ summary.introduced }} ta yangi.
+  {% endif %}
+  <span class="muted small">{{ summary.persisting }} ta topilma ikkala versiyada ham ochiq.</span>
+</div>
+
+{% if diff.fixed %}
+<section class="compare-section">
+  <h2 class="compare-h is-fixed">Tuzatilgan <span class="count">{{ diff.fixed|length }}</span></h2>
+  <ol class="compare-list">
+    {% for e in diff.fixed %}
+    <li data-sev="{{ e.severity }}">
+      {% sev e.severity %}
+      <a href="{% url 'findings:detail' e.base_pk %}">{{ e.rule_id|rule_title_for }}</a>
+      <span class="rule-id mono">{{ e.rule_id }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% if diff.introduced %}
+<section class="compare-section">
+  <h2 class="compare-h is-introduced">Yangi paydo boʻlgan <span class="count">{{ diff.introduced|length }}</span></h2>
+  <ol class="compare-list">
+    {% for e in diff.introduced %}
+    <li data-sev="{{ e.severity }}">
+      {% sev e.severity %}
+      <a href="{% url 'findings:detail' e.head_pk %}">{{ e.rule_id|rule_title_for }}</a>
+      <span class="rule-id mono">{{ e.rule_id }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% if diff.persisting %}
+<section class="compare-section">
+  <h2 class="compare-h is-persisting">Hali ochiq <span class="count">{{ diff.persisting|length }}</span></h2>
+  <ol class="compare-list">
+    {% for e in diff.persisting %}
+    <li data-sev="{{ e.severity }}">
+      {% sev e.severity %}
+      <a href="{% url 'findings:detail' e.head_pk %}">{{ e.rule_id|rule_title_for }}</a>
+      <span class="rule-id mono">{{ e.rule_id }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% if not diff.fixed and not diff.introduced and not diff.persisting %}
+  <div class="empty">Ikkala tahlilda ham koʻrsatiladigan topilma yoʻq.</div>
+{% endif %}
+{% endblock %}

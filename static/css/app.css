@@ -621,6 +621,36 @@ pre.code {
   .report-cover .facts { grid-template-columns: 1fr; }
 }
 
+/* ------------------------------------------------------------- compare --- */
+/* Version-over-version diff. Three ruled lists with coloured section heads —
+   green for fixed, red for introduced — so the shape of the change reads before
+   any number does. */
+.compare-heads { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; margin-bottom: 1.25rem; }
+.compare-col { padding: 1rem 1.1rem; border: 1px solid var(--rule); border-radius: var(--radius-m); background: var(--surface); }
+.compare-col a { font-weight: 600; color: var(--ink); text-decoration: none; display: block; }
+.compare-role { display: block; font-size: var(--t-xs); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
+.compare-arrow { font-size: var(--t-lg); color: var(--ink-3); text-align: center; }
+.compare-verdict { padding: 0.9rem 1.1rem; border-radius: var(--radius-s); background: var(--sunk); border: 1px solid var(--rule); margin-bottom: 1.75rem; }
+.compare-verdict.is-better { border-left: 3px solid var(--ok); }
+.compare-verdict.is-worse { border-left: 3px solid var(--bad); }
+.compare-verdict .small { display: block; margin-top: 0.3rem; }
+.compare-section { margin-bottom: 1.75rem; }
+.compare-h { font-size: var(--t-md); display: flex; align-items: center; gap: 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--rule); }
+.compare-h .count { font-variant-numeric: tabular-nums; font-size: var(--t-sm); color: var(--ink-3); font-weight: 400; }
+.compare-h.is-fixed { color: var(--ok); }
+.compare-h.is-introduced { color: var(--bad); }
+.compare-list { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.compare-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px solid var(--rule); }
+.compare-list li:last-child { border-bottom: 0; }
+.compare-list a { color: var(--ink); text-decoration: none; flex: 1; }
+.compare-list a:hover { color: var(--accent); }
+.compare-list .rule-id { font-size: var(--t-xs); color: var(--ink-3); }
+
+@media (max-width: 640px) {
+  .compare-heads { grid-template-columns: 1fr; }
+  .compare-arrow { transform: rotate(90deg); }
+}
+
 /* ---------------------------------------------------------------- print --- */
 @media print {
   :root { --paper: #fff; --surface: #fff; --sunk: #f6f6f6; --ink: #000; --ink-2: #222; --ink-3: #555; --rule: #ccc; }

@@ -161,6 +161,18 @@ def envelope_label(flag) -> str:
 
 
 @register.filter
+def rule_title_for(rule_id) -> str:
+    """
+    The translated title for a bare rule id.
+
+    The diff view works with lightweight DiffEntry rows rather than Finding
+    objects, so it has a rule id but no `t_title`; this gives it the same Uzbek
+    title the finding pages show.
+    """
+    return i18n.rule_title(str(rule_id), str(rule_id))
+
+
+@register.filter
 def ai_verdict_label(value) -> str:
     return i18n.ai_verdict(value)
 

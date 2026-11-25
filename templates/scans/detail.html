@@ -14,6 +14,9 @@
       {% if scan.status == "COMPLETED" %}
         {% grade_scale scan.risk_grade scan.risk_score %}
         <p style="margin:.9rem 0 0"><a class="btn btn-quiet" href="{% url 'scans:report' scan.pk %}">Audit hisobotini ochish</a></p>
+        {% if comparable %}
+        <p style="margin:.5rem 0 0"><a class="btn btn-quiet" href="{% url 'scans:compare' comparable.pk scan.pk %}">Oldingi versiya bilan solishtirish</a></p>
+        {% endif %}
       {% elif scan.status == "FAILED" or scan.status == "REJECTED" %}
         <p class="state state-{{ scan.status }}" style="margin:0"><strong>{{ scan.get_status_display }}.</strong></p>
         <p class="small muted" style="margin-top:.4rem">{{ scan.error }}</p>
