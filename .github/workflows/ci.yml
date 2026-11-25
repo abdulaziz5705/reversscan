@@ -31,6 +31,8 @@ jobs:
         run: ruff check apkaudit tests
       - name: Engine and security tests
         run: pytest tests/engines tests/security tests/evaluation -q
+      - name: Rule catalogue is in sync
+        run: python -m apkaudit.standards.rules_doc --check
       - name: Evaluation harness (gates on any miss, false positive, or suppressed critical)
         run: python -m apkaudit.evaluation.report --no-save
 

@@ -5,7 +5,11 @@ misconfiguration, unauthorised data-collection paths and cryptographic misuse wi
 a deterministic rule/data-flow engine, uses an LLM only as an evidence-constrained
 triage layer, and emits an audit report mapped to OWASP MASVS 2.1.0 / MASWE / CWE.
 
-Architecture, research contribution and build plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Documentation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (architecture,
+research contribution, build plan) · [`docs/RULES.md`](docs/RULES.md) (the full
+rule catalogue, generated from the registry) · [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
+(the tool's own attack surface, mapped to tests) · [`docs/API.md`](docs/API.md)
+(the REST API).
 
 ## Run (Docker — the only supported way; JADX needs a JVM)
 
