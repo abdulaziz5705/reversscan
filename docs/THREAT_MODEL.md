@@ -46,7 +46,7 @@ document says so plainly rather than describing an intention as a fact.
 | T7 | Secret leakage to a third party via the AI layer | The payload is narrow — one finding, its evidence, the package's SDK levels — never the APK, the file name, the uploader or the hash; long opaque literals (where key material lives) are characterised, not quoted; no recovered credential leaves the machine | `tests/ai/test_payload.py` (long literal masked, uploader/file not sent, detail allowlist) |
 | T8 | Uploaded APK served back as content | Stored under `VAR_DIR`, outside anything URL-addressable (`MEDIA_URL` is empty by design); never served; downloads are reports only, streamed by an access-checked view | `config/settings/base.py` storage layout; report-file view in `apkaudit/scans/views.py` |
 | T9 | SSRF | No network egress from the analysis worker; no URL found in an APK is ever fetched or validated against a live service | container network topology; E5 explicitly never validates a discovered credential |
-| T10 | Stored XSS via app strings in a report | Django autoescaping on; bytecode and string snippets are escaped per token before any highlighting markup is added, so an APK's `const-string "<script>"` cannot smuggle HTML | `tests/django/test_interface.py::test_bytecode_filter_escapes_apk_controlled_strings` |
+| T10 | Stored XSS via app strings in a report | Two layers: (1) Django autoescaping on, with bytecode and string snippets escaped per token before any highlighting markup is added, so an APK's `const-string "<script>"` cannot smuggle HTML; (2) a nonce-based Content-Security-Policy (`apkaudit.security.ContentSecurityPolicyMiddleware`) — the app's own inline scripts carry a fresh per-response nonce and run, while any injected `<script>`, inline or external, is blocked because it cannot know the nonce. `object-src`, `base-uri` and `frame-ancestors` are `'none'` | `tests/django/test_interface.py::test_bytecode_filter_escapes_apk_controlled_strings`, `tests/django/test_csp.py` |
 | T11 | Django misconfiguration in production | `DEBUG=False`, `SECURE_SSL_REDIRECT`, HSTS (1 year, subdomains, preload), secure+HttpOnly cookies, `SECURE_*` headers, secrets via environment; `check --deploy --fail-level ERROR` runs in CI | `config/settings/production.py`; CI `django` job |
 | T12 | Supply-chain / dependency vulnerability | Pinned dependencies, `pip-audit -r requirements.txt --strict` in CI, and a tested licence boundary — no GPL-only package is importable from `apkaudit/` (APKiD/quark are subprocess-only) | CI `audit` job; `tests/engines/test_boundaries.py` |
 
@@ -69,12 +69,12 @@ this is the layer's most dangerous failure mode. Tests:
 
 ## Open items (stated honestly)
 
-- **Content-Security-Policy on report views is not yet enforced.** `ARCHITECTURE.md`
-  §11 lists a strict CSP as the intended second layer against stored XSS. The
-  implemented control is output escaping (T10), which is tested; a response-header
-  CSP (e.g. `default-src 'none'; style-src 'self' 'unsafe-inline'`) on the report
-  and finding views is recommended and not present. It is a header-middleware
-  change, not a redesign.
+- **CSP styles keep `'unsafe-inline'`.** The script policy is strict (nonce-based,
+  T10), but the templates use `style="…"` attributes throughout and the style
+  policy therefore allows inline styles. A nonce does not apply to style
+  attributes, and an injected *style* is not script execution — it is a far
+  weaker vector already covered by escaping — but removing inline styles would
+  let `style-src` drop `'unsafe-inline'` too, and that refactor is not done.
 - **Authenticated-instance hardening** (account lockout, password-reset flows)
   is out of scope while the default deployment is open; the login path exists but
   is not the primary mode.

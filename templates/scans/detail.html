@@ -173,7 +173,7 @@
 
 {% block scripts %}
 {% if not scan.is_terminal or ai_pending %}
-<script>
+<script nonce="{{ csp_nonce }}">
   /* Two phases, one poller. While the engines run, the per-engine rows update in
      place. Once the scan is terminal the page reloads — and if the AI pass is
      still queued (it runs after the scan completes, on its own worker), polling

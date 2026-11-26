@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Ilova xavfsizligi tahlili{% endblock %} · AMAS</title>
 <meta name="color-scheme" content="light dark">
-<script>
+<script nonce="{{ csp_nonce }}">
   /* Saqlangan mavzuni sahifa chizilishidan oldin qoʻllash, aks holda u bir lahzaga
      boshqa rangda koʻrinadi. Xotira mavjud boʻlmasligi mumkin, shuning uchun try. */
   (function () {
@@ -62,7 +62,7 @@
   {% for m in messages %}<div class="flash {{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
-<script>
+<script nonce="{{ csp_nonce }}">
   (function () {
     var btn = document.getElementById("theme-toggle"), label = document.getElementById("theme-label");
     if (!btn) return;

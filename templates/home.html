@@ -70,7 +70,7 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce }}">
   (function () {
     var zone = document.getElementById("dropzone"), input = zone && zone.querySelector("input[type=file]"),
         out = document.getElementById("dropzone-file");

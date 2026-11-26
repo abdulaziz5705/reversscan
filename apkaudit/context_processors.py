@@ -30,3 +30,13 @@ def _asset_version() -> str:
 def access(request):
     """Lets templates hide sign-in controls on an open instance."""
     return {"open_access": open_access(), "asset_version": _asset_version()}
+
+
+def csp(request):
+    """
+    The per-response CSP nonce, for the app's own inline <script> tags.
+
+    Set by ContentSecurityPolicyMiddleware in the request phase; empty if the
+    middleware is not installed, so templates render without error either way.
+    """
+    return {"csp_nonce": getattr(request, "csp_nonce", "")}
