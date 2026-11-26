@@ -11,7 +11,16 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 # tests/django/test_open_access.py overrides this to cover the open mode.
 OPEN_ACCESS = False
 ALLOW_PUBLIC_SECRET_REVEAL = False
-REST_FRAMEWORK = {**REST_FRAMEWORK, "DEFAULT_THROTTLE_CLASSES": []}  # noqa: F405
+# Disable throttling in the suite. The upload view applies its own UploadThrottle
+# explicitly (not via the defaults), and its rate is cache-backed and accumulates
+# across tests — so the suite's many uploads eventually trip a 429 unrelated to
+# the test under way. The scopes must stay as keys (DRF KeyErrors on a missing
+# scope); a None rate means "no throttle", which is what the suite wants.
+REST_FRAMEWORK = {  # noqa: F405
+    **REST_FRAMEWORK,  # noqa: F405
+    "DEFAULT_THROTTLE_CLASSES": [],
+    "DEFAULT_THROTTLE_RATES": {"anon": None, "user": None, "upload": None},
+}
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 VAR_DIR = BASE_DIR / "var" / "test"

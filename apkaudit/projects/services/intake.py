@@ -54,6 +54,16 @@ def ingest_upload(
     if authorisation_basis not in AuthorisationBasis.values:
         raise IntakeError("NO_AUTHORISATION", "An authorisation basis is required.")
 
+    # Extension gate, enforced here so both the web form and the API reject a
+    # non-APK with a clear message before anything is written to disk. The real
+    # security check is still the content inspection below (ZIP magic + manifest)
+    # — a PDF renamed to .apk gets past this line and is caught there — but a
+    # user who picked the wrong file deserves "this is not an APK", not a generic
+    # archive error.
+    name = (getattr(uploaded_file, "name", "") or "").lower()
+    if not name.endswith((".apk", ".apks", ".xapk")):
+        raise IntakeError("NOT_APK", "Only Android packages (.apk) can be uploaded.")
+
     max_bytes = int(settings.MAX_UPLOAD_MB) * 1024 * 1024
     if uploaded_file.size > max_bytes:
         raise IntakeError("TOO_LARGE", f"File exceeds the {settings.MAX_UPLOAD_MB} MB limit.")

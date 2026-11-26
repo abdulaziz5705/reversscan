@@ -6,6 +6,11 @@ from .models import AuthorisationBasis, Project
 class UploadForm(forms.Form):
     apk = forms.FileField(
         label="APK fayl",
+        # `accept` filters the OS file picker to Android packages, so a user does
+        # not pick a PDF or a Word file by mistake. It is a convenience, not a
+        # security control — the server validates the extension and the content
+        # regardless (see services/intake.py).
+        widget=forms.ClearableFileInput(attrs={"accept": ".apk,.apks,.xapk"}),
         error_messages={"required": "Tahlil qilish uchun APK faylni tanlang."},
     )
     project = forms.ModelChoiceField(queryset=Project.objects.none(), required=False,

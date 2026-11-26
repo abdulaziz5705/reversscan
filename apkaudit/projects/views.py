@@ -60,7 +60,9 @@ def home(request):
 def _intake_message(exc: IntakeError) -> str:
     """Say what was wrong with the file and what to do, not just the error code."""
     friendly = {
-        "TOO_LARGE": f"Fayl yuklash chegarasidan ({settings.MAX_UPLOAD_MB} MB) katta.",
+        "NOT_APK": "Faqat Android APK fayllarini (.apk) yuklash mumkin. Word, PDF yoki "
+                   "boshqa turdagi fayllar qabul qilinmaydi.",
+        "TOO_LARGE": f"Fayl juda katta. Yuklash chegarasi — {settings.MAX_UPLOAD_MB} MB.",
         "NOT_ZIP": "Bu APK emas. Android paketlari ZIP arxiv boʻladi, bu fayl esa arxiv emas.",
         "NO_MANIFEST": "Arxivda AndroidManifest.xml yoʻq, demak bu Android paketi emas.",
         "UNPARSEABLE": "Paketni oʻqib boʻlmadi. U buzilgan yoki ataylab notoʻgʻri tuzilgan boʻlishi mumkin.",

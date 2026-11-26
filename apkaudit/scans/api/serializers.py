@@ -74,6 +74,15 @@ class ScanCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError("Authorisation attestation is required.")
         return value
 
+    def validate_apk(self, value):
+        # Same extension gate as the web form and intake, so the API rejects a
+        # non-APK with a clear 400 rather than deferring to a generic archive
+        # error. Size and content are still validated by intake.
+        name = (getattr(value, "name", "") or "").lower()
+        if not name.endswith((".apk", ".apks", ".xapk")):
+            raise serializers.ValidationError("Only Android packages (.apk) can be uploaded.")
+        return value
+
 
 class FindingSerializer(serializers.ModelSerializer):
     ai_triage = AITriageSerializer(read_only=True)
