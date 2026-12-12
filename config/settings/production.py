@@ -4,7 +4,12 @@ from .base import env
 DEBUG = False
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
-SECURE_SSL_REDIRECT = True
+# Railway and most managed hosts terminate TLS at the edge and forward plain
+# HTTP inside the container network (including the healthcheck probe). Letting
+# Django redirect to HTTPS here loops the probe into a 301, failing deploys.
+# The env default is False so PaaS deploys work out of the box; set
+# SECURE_SSL_REDIRECT=1 on self-hosted setups where TLS is on the Django host.
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=False)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
