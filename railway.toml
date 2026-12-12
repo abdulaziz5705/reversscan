@@ -1,0 +1,24 @@
+# Railway build + deploy config.
+#
+# One repo, three services on Railway:
+#   • web               — this file's config; serves HTTP
+#   • worker-analysis   — same image (analyzer target), runs `analysis` queue
+#   • Postgres + Redis  — Railway managed plugins
+#
+# Everything the web service needs is here. The worker-analysis service is a
+# second Railway service pointing at this repo, with the same Dockerfile but
+# target = "analyzer" and startCommand overridden — see RAILWAY.md.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "compose/django/Dockerfile"
+
+[build.args]
+INSTALL_DEV = "0"
+
+[deploy]
+startCommand = "/app/compose/django/start-web.sh"
+healthcheckPath = "/healthz"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

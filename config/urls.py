@@ -1,12 +1,20 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.http import HttpResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apkaudit.projects.views import home
 
+
+def healthz(_request):
+    """Liveness probe. Fast, dependency-free: Railway, k8s and Compose all poll it."""
+    return HttpResponse("ok", content_type="text/plain")
+
+
 urlpatterns = [
     path("", home, name="home"),
+    path("healthz", healthz, name="healthz"),
     path("admin/", admin.site.urls),
     # Login routes stay available for a closed instance (OPEN_ACCESS = False);
     # on an open one nothing links to them.
