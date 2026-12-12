@@ -11,4 +11,7 @@ CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 31_536_000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
-CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS", default=[])
+# env("X", default=[]) returns the raw string on django-environ; env.list() is
+# the one that actually splits on commas. Without this, Django iterates the
+# origin string character-by-character and every POST fails the origin check.
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
