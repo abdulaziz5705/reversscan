@@ -6,7 +6,7 @@
 # runs it is the same machinery.
 
 pack: platform
-version: "2026.11.1"
+version: "2026.11.2"
 description: Unsafe platform APIs and insecure defaults.
 
 rules:
@@ -145,3 +145,35 @@ rules:
     match:
       string:
         matches: "android\\.intent\\.action\\.INSTALL_PACKAGE"
+
+  - id: P06_SQL_IN_CONTENT_PROVIDER
+    title: ContentProvider builds raw SQL that may be reachable from other apps
+    description: >
+      The class extends android.content.ContentProvider and calls SQLiteDatabase
+      rawQuery or execSQL. A ContentProvider's query() and update() methods are
+      the app's boundary with every other app on the device; when the SQL is
+      built from the incoming selection or selectionArgs by string concatenation,
+      another app can inject SQL by crafting the URI query. Using these calls is
+      not proof of injection, but every provider that reaches them must be
+      reviewed for parameterisation, since the sink is reachable from outside
+      the app.
+    remediation: >
+      Replace rawQuery with query() using parameterised selectionArgs, use
+      SQLiteQueryBuilder with setStrict or setProjectionMap to constrain the
+      caller-supplied projection, and never concatenate selection fragments into
+      a SQL string. If the ContentProvider must not be reachable from other
+      apps, set android:exported="false" in the manifest.
+    severity: MEDIUM
+    confidence: MEDIUM
+    scope: class
+    app_code_only: true
+    masvs: [MASVS-PLATFORM-2, MASVS-CODE-4]
+    maswe: [MASWE-0025]
+    cwe: [89]
+    mastg: [MASTG-TEST-0019]
+    match:
+      all:
+        - extends: "Landroid/content/ContentProvider;"
+        - any:
+            - call: {class: "Landroid/database/sqlite/SQLiteDatabase;", method: rawQuery}
+            - call: {class: "Landroid/database/sqlite/SQLiteDatabase;", method: execSQL}

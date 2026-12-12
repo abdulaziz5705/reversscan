@@ -178,6 +178,19 @@ RULES: dict[str, RuleMeta] = {
         "appropriate, <pin-set> entries.",
         Severity.LOW, masvs=("MASVS-NETWORK-1",), mastg=("MASTG-TEST-0024",),
     ),
+    "M17_TAPJACKING_ABSENT": R(
+        "M17_TAPJACKING_ABSENT", "No activity declares tapjacking protection",
+        "No activity (or application) in the manifest sets android:filterTouchesWhenObscured=\"true\". "
+        "An overlay rendered by another app can intercept taps on sensitive buttons — approve, pay, "
+        "grant permission — while the user believes they are tapping this app. The platform does not "
+        "turn this protection on by default; a sensitive screen must opt in. See CVE-2010-5054 and "
+        "later overlay-tapjacking cases.",
+        "Add android:filterTouchesWhenObscured=\"true\" on the root view of every sensitive activity "
+        "(login, payment, permission grants), or on <application> to apply it everywhere. For custom "
+        "views, override onFilterTouchEventForSecurity.",
+        Severity.INFO, masvs=("MASVS-PLATFORM-1",), maswe=("MASWE-0084",), cwe=(1021,),
+        mastg=("MASTG-TEST-0032",),
+    ),
 }
 
 
@@ -196,9 +209,29 @@ class ManifestEngine(Engine):
         if app is not None:
             self._application_flags(ctx, cfg, out, app, target_sdk)
             self._components(ctx, cfg, out, app, target_sdk, min_sdk)
+            self._tapjacking(ctx, out, app)
         self._network_security(ctx, cfg, out, app, target_sdk)
         self._sdk_levels(ctx, cfg, out, min_sdk, target_sdk)
         self._permissions(ctx, cfg, out, root)
+
+    # ------------------------------------------------------------------ tapjacking
+    def _tapjacking(self, ctx, out, app) -> None:
+        """
+        Emit M17 when no activity (and not the application itself) opts into the
+        tap-filter. filterTouchesWhenObscured can be set on <application> for
+        every activity at once, on a single <activity>, or on a root view in the
+        layout XML — we can only see the first two from the manifest, so the
+        rule's finding is advisory (LOW / MEDIUM confidence): a layout attribute
+        set programmatically would be a false positive.
+        """
+        if as_bool(axml_attr(app, "filterTouchesWhenObscured")) is True:
+            return
+        for comp in app.findall("activity") + app.findall("activity-alias"):
+            if as_bool(axml_attr(comp, "filterTouchesWhenObscured")) is True:
+                return
+        self.emit(out, "M17_TAPJACKING_ABSENT",
+                  [self._ev("application", "filterTouchesWhenObscured", "(absent on <application> and every <activity>)")],
+                  confidence=Confidence.MEDIUM)
 
     # ------------------------------------------------------------------ application
     def _application_flags(self, ctx, cfg, out, app, target_sdk):

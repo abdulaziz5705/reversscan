@@ -113,7 +113,19 @@ def inspect_archive(path: str | os.PathLike, budgets: ArchiveBudgets) -> Archive
             )
         seen: set[str] = set()
         for info in infos:
-            norm = validate_entry_name(info.filename)
+            try:
+                norm = validate_entry_name(info.filename)
+            except UnsafeArchiveError as exc:
+                # A dangerous *name* — traversal, absolute path, reserved device
+                # name, control character — is only a threat when it is written to
+                # disk, and safe_extract refuses to write any such entry. Aborting
+                # the whole archive here would make the auditor unable to analyse
+                # exactly the kind of tampered or malicious APK it exists to
+                # inspect. So the entry is recorded as suspicious and skipped;
+                # androguard reads the real manifest and DEX by their exact names,
+                # never through the bad entry.
+                rep.suspicious.append({"code": exc.code, "entry": info.filename})
+                continue
             if norm in seen:
                 rep.suspicious.append({"code": "DUPLICATE_ENTRY", "entry": info.filename})
             seen.add(norm)
@@ -121,7 +133,10 @@ def inspect_archive(path: str | os.PathLike, budgets: ArchiveBudgets) -> Archive
 
             mode = (info.external_attr >> 16) & 0xFFFF
             if stat.S_ISLNK(mode):
-                raise UnsafeArchiveError("SYMLINK", "Symbolic link inside archive", info.filename)
+                # Not extracted anywhere; record and skip. Its byte size is tiny,
+                # so leaving it out of the budget accounting below is harmless.
+                rep.suspicious.append({"code": "SYMLINK", "entry": info.filename})
+                continue
 
             if info.file_size > budgets.max_entry_bytes:
                 raise UnsafeArchiveError(
@@ -170,8 +185,18 @@ def safe_extract(
 
     with zipfile.ZipFile(path) as zf:
         for info in zf.infolist():
-            norm = validate_entry_name(info.filename)
-            if select is not None and not select(norm):
+            # Decide selection on a raw-normalised name first, so a dangerous
+            # entry that is not even selected (lib/res filters never match a
+            # traversal or absolute path) is skipped without a second thought.
+            raw = _normalise_name(info.filename)
+            if select is not None and not select(raw):
+                continue
+            try:
+                norm = validate_entry_name(info.filename)
+            except UnsafeArchiveError:
+                # A selected entry with a dangerous name is never written to disk.
+                # Skip it rather than aborting extraction of the safe entries
+                # around it — the whole point is to keep analysing a hostile APK.
                 continue
             if info.is_dir():
                 continue

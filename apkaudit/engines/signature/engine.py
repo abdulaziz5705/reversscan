@@ -94,14 +94,20 @@ class SignatureEngine(Engine):
         now = datetime.now(UTC)
         for idx, cert in enumerate(certs):
             info = _cert_info(cert)
+            # The *_dt keys hold datetime objects used only for the comparisons
+            # below; the JSON-safe isoformat strings live in not_before / not_after.
+            # Everything written to Evidence.detail must round-trip through json.dumps,
+            # so build a safe view of `info` once and pass that to every emit().
+            nb, na = info.pop("not_before_dt", None), info.pop("not_after_dt", None)
+            detail = info
             loc = f"signer[{idx}]:{info['sha256'][:16]}"
             self.emit(out, "S07_SIGNER_INFO",
-                      [Evidence(EvidenceKind.CERT_FIELD, loc, info["subject"], detail=info)],
+                      [Evidence(EvidenceKind.CERT_FIELD, loc, info["subject"], detail=detail)],
                       fingerprint_key=info["sha256"], title=f"Signer: {info['subject'][:60]}")
 
             subj = info["subject"].lower()
             if "cn=android debug" in subj or ("android debug" in subj and "o=android" in subj):
-                self.emit(out, "S03_DEBUG_CERT", [Evidence(EvidenceKind.CERT_FIELD, loc, info["subject"], detail=info)],
+                self.emit(out, "S03_DEBUG_CERT", [Evidence(EvidenceKind.CERT_FIELD, loc, info["subject"], detail=detail)],
                           fingerprint_key=info["sha256"])
 
             algo, bits = info["key_algorithm"], info["key_bits"]
@@ -112,30 +118,29 @@ class SignatureEngine(Engine):
             )
             if weak_key:
                 self.emit(out, "S04_WEAK_KEY",
-                          [Evidence(EvidenceKind.CERT_FIELD, loc, f"{algo.upper()} {bits} bits", detail=info)],
+                          [Evidence(EvidenceKind.CERT_FIELD, loc, f"{algo.upper()} {bits} bits", detail=detail)],
                           fingerprint_key=info["sha256"])
 
             if "sha1" in (info["signature_algorithm"] or "").lower() or "md5" in (info["signature_algorithm"] or "").lower():
                 self.emit(out, "S05_SHA1_SIGNATURE",
-                          [Evidence(EvidenceKind.CERT_FIELD, loc, info["signature_algorithm"], detail=info)],
+                          [Evidence(EvidenceKind.CERT_FIELD, loc, info["signature_algorithm"], detail=detail)],
                           fingerprint_key=info["sha256"], confidence=Confidence.HIGH)
 
-            nb, na = info.get("not_before_dt"), info.get("not_after_dt")
             if nb and na:
                 if na < now:
                     self.emit(out, "S06_CERT_VALIDITY",
                               [Evidence(EvidenceKind.CERT_FIELD, loc,
-                                        f"expired {na.date()}", detail=info)],
+                                        f"expired {na.date()}", detail=detail)],
                               severity=Severity.HIGH, fingerprint_key=info["sha256"])
                 elif nb > now:
                     self.emit(out, "S06_CERT_VALIDITY",
                               [Evidence(EvidenceKind.CERT_FIELD, loc,
-                                        f"not valid before {nb.date()}", detail=info)],
+                                        f"not valid before {nb.date()}", detail=detail)],
                               fingerprint_key=info["sha256"])
                 elif (na - now).days < 365 * 2:
                     self.emit(out, "S06_CERT_VALIDITY",
                               [Evidence(EvidenceKind.CERT_FIELD, loc,
-                                        f"expires {na.date()} (< 2 years)", detail=info)],
+                                        f"expires {na.date()} (< 2 years)", detail=detail)],
                               severity=Severity.LOW, fingerprint_key=info["sha256"])
 
 

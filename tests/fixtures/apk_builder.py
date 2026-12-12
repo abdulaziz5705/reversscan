@@ -372,7 +372,8 @@ def hardened_manifest() -> El:
         min_sdk=26, target_sdk=35,
         permissions=["android.permission.INTERNET"],
         application_attrs={"debuggable": False, "allowBackup": False, "usesCleartextTraffic": False,
-                           "networkSecurityConfig": "@0x7f100000"},
+                           "networkSecurityConfig": "@0x7f100000",
+                           "filterTouchesWhenObscured": True},
         components=[
             activity("com.example.hardened.MainActivity", exported=True, main=True),
             component("service", "com.example.hardened.WorkService", exported=False),

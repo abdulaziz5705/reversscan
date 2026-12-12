@@ -1,23 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Android ilovani tahlil qilish{% endblock %}
 {% block content %}
-<section class="intro">
-  <div>
-    <h1>Android ilova foydalanuvchi maʼlumotlari bilan nima qilishini aniqlang.</h1>
-    <p class="intro-lede">APK faylni yuklang. AMAS uni dekompilyatsiya qiladi, OWASP mobil xavfsizlik standartiga bogʻlangan {{ rule_total }} ta qoida boʻyicha tekshiradi va har bir topilmaning dalilini uni keltirib chiqargan instruksiyagacha koʻrsatadi.</p>
-    <ul class="checks">
-      {% for e in engines %}
-      <li>
-        <span class="check-name">{{ e.name }}<span class="check-rules">{{ e.rules }} ta qoida</span></span>
-        <span class="check-what">{{ e.summary }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-  </div>
-
-  <form class="upload" method="post" enctype="multipart/form-data" action="{% url 'home' %}" novalidate>
+<section class="intro intro--centered">
+  <form class="upload upload--wide" method="post" enctype="multipart/form-data" action="{% url 'home' %}" novalidate>
     {% csrf_token %}
-    <h2 class="visually-hidden">APK yuklash</h2>
+    <h1 class="upload-title">APK faylni yuklang — xavfsizlik tahlili boshlanadi</h1>
+    <p class="upload-subtitle">OWASP mobil xavfsizlik standartiga bogʻlangan {{ rule_total }} ta qoida boʻyicha tekshiradi.</p>
     <label class="dropzone" id="dropzone" for="{{ form.apk.id_for_label }}">
       <span>
         <svg class="dropzone-icon" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -31,29 +19,20 @@
     </label>
     {% if form.apk.errors %}<ul class="errorlist">{% for e in form.apk.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
 
-    <div class="field">
-      <label for="{{ form.authorisation_basis.id_for_label }}">Tahlil qilishga asos</label>
+    {# Hidden fields — kept for backend compatibility, filled with sensible defaults. #}
+    <div style="display:none" aria-hidden="true">
       {{ form.authorisation_basis }}
-      {% if form.authorisation_basis.errors %}<ul class="errorlist">{% for e in form.authorisation_basis.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-    </div>
-    <div class="field">
-      <label for="{{ form.authorisation_note.id_for_label }}">Izoh <span class="muted" style="font-weight:400">(ixtiyoriy)</span></label>
       {{ form.authorisation_note }}
-    </div>
-
-    <div class="attest">
       {{ form.attest }}
-      <label for="{{ form.attest.id_for_label }}">Men bu ilovaning egasiman yoki uni tahlil qilishga ruxsatim bor va uni xavfsizlikni baholash, ilmiy tadqiqot yoki oʻqitish maqsadida tahlil qilyapman. Bu bayonot tahlil bilan birga saqlanadi va hisobotda chop etiladi.</label>
     </div>
-    {% if form.attest.errors %}<ul class="errorlist" style="margin-top:-.75rem;margin-bottom:1rem">{% for e in form.attest.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
 
     <div class="option">
       {{ form.decompile }}
-      <label for="{{ form.decompile.id_for_label }}">Kod parchalari oʻqilishi uchun Java ga ham dekompilyatsiya qilish. Sekinroq.</label>
+      <label for="{{ form.decompile.id_for_label }}">Java ga dekompilyatsiya qilish (kod parchalarini oʻqish uchun). <strong>Juda sekin</strong> — katta APK uchun 1–2 daqiqa qoʻshadi.</label>
     </div>
 
     <button class="btn" type="submit">Ilovani tahlil qilish</button>
-    <p class="upload-note">Bu saytdagi tahlillar ochiq. Ilovada topilgan maxfiy qiymatlar yashirilgan holda koʻrsatiladi va hech qayerda oʻqiladigan shaklda saqlanmaydi.</p>
+    <p class="upload-note">Topilgan maxfiy qiymatlar yashirilgan holda koʻrsatiladi va hech qayerda oʻqiladigan shaklda saqlanmaydi.</p>
   </form>
 </section>
 

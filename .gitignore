@@ -1,15 +1,93 @@
+# -- Secrets & local config -----------------------------------------------------
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+*.keystore
+.claude/settings.local.json
+
+# -- Python ---------------------------------------------------------------------
 .venv/
+venv/
+env/
 __pycache__/
 *.pyc
-*.sqlite3
-.env
-.idea/
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# -- Testing & coverage ---------------------------------------------------------
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.tox/
 htmlcov/
 .coverage
+.coverage.*
+coverage.xml
+*.cover
+.hypothesis/
+
+# -- Django & app runtime -------------------------------------------------------
+*.sqlite3
+*.sqlite3-journal
 media/
 staticfiles/
 var/
+local_settings.py
+db.sqlite3
+
+# -- APK files (large, binary) --------------------------------------------------
 *.apk
+*.apks
+*.xapk
 !tests/fixtures/*.apk
+
+# -- IDE & editors --------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# -- OS files -------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# -- Node (if any frontend tooling) --------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# -- Docker / compose local overrides ------------------------------------------
+docker-compose.override.yml
+
+# -- Logs & runtime artefacts --------------------------------------------------
+*.log
+logs/
+pids/
+
+# -- Documentation build output ------------------------------------------------
+docs/_build/
+site/
+
+# -- Temporary scratch ---------------------------------------------------------
+tmp/
+temp/
+scratch/
+*.bak
+*.tmp

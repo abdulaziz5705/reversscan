@@ -29,8 +29,8 @@ def home(request):
                 result = ingest_upload(
                     user=user,
                     uploaded_file=cd["apk"],
-                    authorisation_basis=cd["authorisation_basis"],
-                    authorisation_note=cd["authorisation_note"],
+                    authorisation_basis=cd.get("authorisation_basis") or "RESEARCH",
+                    authorisation_note=cd.get("authorisation_note") or "",
                     project=cd.get("project"),
                 )
             except IntakeError as exc:

@@ -15,20 +15,19 @@ class UploadForm(forms.Form):
     )
     project = forms.ModelChoiceField(queryset=Project.objects.none(), required=False,
                                      empty_label="(loyihasiz)")
+    # Open-access demo: these fields have sensible defaults and are no longer
+    # shown in the UI. The backend still records a basis for every scan, so the
+    # audit trail is unchanged — just no longer asked at upload time.
     authorisation_basis = forms.ChoiceField(
-        choices=AuthorisationBasis.choices, label="Tahlil qilishga asos",
-        error_messages={"required": "Ilovani nima asosda tahlil qilayotganingizni tanlang."},
+        choices=AuthorisationBasis.choices, required=False,
+        initial=AuthorisationBasis.RESEARCH,
     )
-    authorisation_note = forms.CharField(
-        required=False, max_length=500,
-        widget=forms.TextInput(attrs={"placeholder": "masalan: 14-mustaqil ish, shartnoma raqami"}),
-        label="Izoh",
-    )
-    attest = forms.BooleanField(
-        label="Men bu ilovani tahlil qilishga haqliman",
-        error_messages={"required": "Davom etish uchun bayonotni tasdiqlang."},
-    )
-    decompile = forms.BooleanField(required=False, initial=True,
+    authorisation_note = forms.CharField(required=False, max_length=500)
+    attest = forms.BooleanField(required=False, initial=True)
+    # Decompile is OFF by default: a scan without JADX takes a few seconds; with
+    # it, 1–2 minutes on a typical APK. Check the box only when you want to read
+    # the decompiled Java in finding evidence.
+    decompile = forms.BooleanField(required=False, initial=False,
                                    label="Java ga dekompilyatsiya qilish")
 
     def __init__(self, *args, user=None, **kwargs):

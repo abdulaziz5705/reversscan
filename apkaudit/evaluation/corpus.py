@@ -52,7 +52,7 @@ MANIFEST_VULN_RULES = {
 # Findings that describe an app rather than detecting a defect: present on a
 # benign APK too, and never counted as a false positive.
 INFORMATIONAL_RULES = {"M14_DANGEROUS_PERMISSIONS", "M15_SENSITIVE_PERMISSIONS", "M16_NO_NSC",
-                       "C14_NO_HARDWARE_KEYSTORE"}
+                       "M17_TAPJACKING_ABSENT", "C14_NO_HARDWARE_KEYSTORE"}
 
 
 @dataclass

@@ -188,18 +188,37 @@ def test_cli_min_severity_filters_and_sets_exit_code(privacy_apk):
     assert "P04_SENSITIVE_DATA_IN_LOG" not in crit.stdout
 
 
-def test_cli_rejects_an_unsafe_archive(tmp_path):
+def test_cli_rejects_a_zip_bomb(tmp_path):
+    """A host-resource threat still stops the CLI with exit status 2."""
     import io
     import zipfile
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as zf:
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("AndroidManifest.xml", b"x")
-        zf.writestr("../../escape", b"evil")
-    bad = tmp_path / "slip.apk"
+        zf.writestr("assets/zeros", b"\x00" * (300 * 1024 * 1024))
+    bad = tmp_path / "bomb.apk"
     bad.write_bytes(buf.getvalue())
     proc = _cli(str(bad), "--quiet")
     assert proc.returncode == 2
-    assert "PATH_TRAVERSAL" in proc.stderr
+    assert "rejected" in proc.stderr.lower()
+
+
+def test_cli_analyses_an_apk_with_a_tampered_entry(tmp_path, privacy_apk):
+    """
+    An APK that contains a traversal/absolute-path entry is analysed, not refused:
+    a security auditor must be able to inspect a tampered package.
+    """
+    import io
+    import zipfile
+    data = privacy_apk.read_bytes()
+    buf = io.BytesIO(data)
+    with zipfile.ZipFile(buf, "a") as zf:
+        zf.writestr("/AndroidManifest.xml/classes.dex.png", b"evil")
+    bad = tmp_path / "tampered.apk"
+    bad.write_bytes(buf.getvalue())
+    proc = _cli(str(bad), "--quiet", "--min-severity", "HIGH")
+    assert proc.returncode in (0, 1), proc.stderr        # analysed, not a code-2 rejection
+    assert "rejected" not in proc.stderr.lower()
 
 
 def test_cli_reports_a_missing_file(tmp_path):

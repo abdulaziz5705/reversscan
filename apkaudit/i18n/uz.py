@@ -137,6 +137,16 @@ RULES: dict[str, tuple[str, str, str]] = {
         "res/xml/network_security_config.xml faylini cleartextTrafficPermitted=\"false\" bilan qoʻshing "
         "va kerak joyda <pin-set> yozuvlarini kiriting.",
     ),
+    "M17_TAPJACKING_ABSENT": (
+        "Hech bir activity tapjacking himoyasini eʼlon qilmagan",
+        "Manifestdagi hech bir activity (yoki application) android:filterTouchesWhenObscured=\"true\" "
+        "ni oʻrnatmagan. Boshqa ilova chizgan shaffof oynadan foydalanib, foydalanuvchi tasdiqlash yoki "
+        "toʻlov tugmasini bosyapti deb oʻylaganida, bosish aslida ushbu ilova tugmasiga tushadi. "
+        "Platforma bu himoyani sukut boʻyicha yoqmaydi: har bir maxfiy ekran oʻzi tanlab yoqishi kerak.",
+        "Har bir maxfiy activity (kirish, toʻlov, ruxsat berish) ildiz view'ida "
+        "android:filterTouchesWhenObscured=\"true\" ni qoʻying, yoki hammasiga birdaniga qoʻllash uchun "
+        "<application>'ga qoʻying. Oʻz view'laringizda onFilterTouchEventForSecurity ni yoping.",
+    ),
 
     # E6 — signing & integrity
     "S01_UNSIGNED": (
@@ -496,6 +506,20 @@ RULES: dict[str, tuple[str, str, str]] = {
         "olsa, bu zararli dastur yetkazish yoʻli boʻladi.",
         "Foydalanuvchilarni Play Store ga yoʻnaltirishni afzal koʻring. APK oʻrnatish zarur boʻlsa, uni "
         "pinlangan HTTPS orqali ichki xotiraga yuklang va oʻrnatuvchini chaqirishdan oldin imzosini tekshiring.",
+    ),
+    "P06_SQL_IN_CONTENT_PROVIDER": (
+        "ContentProvider boshqa ilovalardan yetib keladigan xom SQL quradi",
+        "Sinf android.content.ContentProvider ni meros oladi va SQLiteDatabase.rawQuery yoki execSQL ni "
+        "chaqiradi. ContentProvider'ning query() va update() metodlari — qurilmadagi boshqa ilovalar "
+        "bilan ilovaning chegarasi. SQL kiruvchi selection yoki selectionArgs'dan satrni birlashtirish "
+        "orqali tuzilsa, boshqa ilova URI soʻrovini maxsus tuzib SQL injection qila oladi. Bu chaqiruvlar "
+        "oʻzi injection isboti emas, lekin har bir bunday provider parametrlashtirish uchun tekshirilishi "
+        "shart: chunki sink ilovadan tashqaridan yetib keladi.",
+        "rawQuery oʻrniga parametrlashtirilgan selectionArgs bilan query() dan foydalaning, "
+        "SQLiteQueryBuilder'ni setStrict yoki setProjectionMap bilan chaqiruvchi tanlovini cheklash "
+        "uchun ishlating, va selection boʻlaklarini SQL satriga hech qachon birlashtirmang. Agar "
+        "ContentProvider boshqa ilovalarga ochiq boʻlmasligi kerak boʻlsa, manifestda "
+        "android:exported=\"false\" ni oʻrnating.",
     ),
 }
 

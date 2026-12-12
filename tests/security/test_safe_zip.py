@@ -70,29 +70,53 @@ def test_accepts_normal_names(name):
 
 
 # -- inspect_archive -----------------------------------------------------------
+#
+# A dangerous *name* (traversal, absolute path, symlink) no longer aborts the
+# scan: it is recorded as suspicious and skipped, because such names are only a
+# threat when written to disk — and safe_extract refuses to write them. Refusing
+# the whole archive would stop the auditor analysing the tampered APKs it exists
+# to inspect. Host-resource threats (zip bomb, entry count, total size) still
+# hard-fail. See safe_zip.inspect_archive.
 
-def test_zip_slip_is_rejected_at_inspection(tmp_path, budgets):
+def _codes(rep):
+    return {s["code"] for s in rep.suspicious}
+
+
+def test_zip_slip_entry_is_noted_not_rejected(tmp_path, budgets):
     p = tmp_path / "slip.apk"
     p.write_bytes(_zip({"AndroidManifest.xml": b"x", "../../../tmp/pwned": b"evil"}))
-    with pytest.raises(UnsafeArchiveError) as ei:
-        inspect_archive(p, budgets)
-    assert ei.value.code == "PATH_TRAVERSAL"
+    rep = inspect_archive(p, budgets)                      # does not raise
+    assert "PATH_TRAVERSAL" in _codes(rep)
+    assert "../../../tmp/pwned" not in rep.names           # not treated as a real entry
+    assert "AndroidManifest.xml" in rep.names              # the real entry still readable
 
 
-def test_absolute_path_like_cve_2026_54684_is_rejected(tmp_path, budgets):
+def test_absolute_path_like_cve_2026_54684_is_noted_not_rejected(tmp_path, budgets):
     p = tmp_path / "abs.apk"
     p.write_bytes(_zip({"AndroidManifest.xml": b"x", "/opt/jadx/plugins/evil.jar": b"evil"}))
-    with pytest.raises(UnsafeArchiveError) as ei:
-        inspect_archive(p, budgets)
-    assert ei.value.code == "ABSOLUTE_PATH"
+    rep = inspect_archive(p, budgets)
+    assert "ABSOLUTE_PATH" in _codes(rep)
+    assert "AndroidManifest.xml" in rep.names
 
 
-def test_symlink_entries_are_rejected(tmp_path, budgets):
+def test_real_world_disguised_entry_is_analysable(tmp_path, budgets):
+    """
+    The exact shape a real user hit: a leading-slash entry disguising a dex as a
+    png. The archive must stay analysable, with the oddity recorded.
+    """
+    p = tmp_path / "weird.apk"
+    p.write_bytes(_zip({"AndroidManifest.xml": b"m", "classes.dex": b"d",
+                        "/AndroidManifest.xml/classes.dex.png": b"x"}))
+    rep = inspect_archive(p, budgets)
+    assert "ABSOLUTE_PATH" in _codes(rep)
+    assert {"AndroidManifest.xml", "classes.dex"} <= set(rep.names)
+
+
+def test_symlink_entry_is_noted_not_rejected(tmp_path, budgets):
     p = tmp_path / "link.apk"
     p.write_bytes(_zip({"AndroidManifest.xml": b"x"}, symlink="assets/link"))
-    with pytest.raises(UnsafeArchiveError) as ei:
-        inspect_archive(p, budgets)
-    assert ei.value.code == "SYMLINK"
+    rep = inspect_archive(p, budgets)
+    assert "SYMLINK" in _codes(rep)
 
 
 def test_too_many_entries(tmp_path, budgets):
@@ -137,6 +161,23 @@ def test_clean_archive_reports_metrics(tmp_path, budgets):
 
 
 # -- safe_extract --------------------------------------------------------------
+
+def test_safe_extract_skips_a_dangerous_entry_without_aborting(tmp_path, budgets):
+    """
+    A selected entry with a traversal name is never written, and the safe entries
+    around it still extract. The host is protected by not writing it, not by
+    refusing the whole archive.
+    """
+    p = tmp_path / "mix.apk"
+    p.write_bytes(_zip({"assets/good.txt": b"A", "assets/../../escape": b"evil",
+                        "assets/also.txt": b"B"}))
+    dest = tmp_path / "out"
+    written = safe_extract(p, dest, budgets, select=lambda n: n.startswith("assets/"))
+    rels = sorted(str(w.relative_to(dest)).replace("\\", "/") for w in written)
+    assert rels == ["assets/also.txt", "assets/good.txt"]
+    # nothing was written outside dest
+    assert not (tmp_path / "escape").exists()
+
 
 def test_safe_extract_writes_only_inside_dest(tmp_path, budgets):
     p = tmp_path / "ok.apk"

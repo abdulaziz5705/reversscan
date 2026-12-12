@@ -23,8 +23,11 @@ x-app-env: &app-env
   JADX_TIMEOUT_SECONDS: ${JADX_TIMEOUT_SECONDS:-600}
   JADX_HEAP_MB: ${JADX_HEAP_MB:-2048}
   JADX_THREADS: ${JADX_THREADS:-2}
-  AI_PROVIDER: ${AI_PROVIDER:-null}
+  AI_PROVIDER: ${AI_PROVIDER:-ollama}
+  OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
 
 x-hardening: &hardening
   security_opt: ["no-new-privileges:true"]
@@ -104,6 +107,8 @@ services:
     volumes: ["appvar:/app/var"]
     networks: [backend, frontend]
     pids_limit: 512
+    # Host-side Ollama uchun host.docker.internal nomini Linux'da ham ishlatish:
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       web: {condition: service_started}
       redis: {condition: service_healthy}

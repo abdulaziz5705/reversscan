@@ -243,6 +243,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   gap: 3rem; align-items: start; margin-bottom: 3.5rem;
 }
+/* Centred single-column upload: no sidebar, form takes the whole content area. */
+.intro--centered { display: block; max-width: 44rem; margin: 2rem auto 3.5rem; }
+.upload--wide { padding: 2rem 2rem 1.75rem; }
+.upload-title { font-size: var(--t-xl); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 0.5rem; }
+.upload-subtitle { color: var(--ink-2); font-size: var(--t-md); margin: 0 0 1.5rem; }
 /* Uzbek words run longer than English, so the measure is set wider than a
    typical display headline to keep it to three or four lines. */
 .intro h1 { font-size: var(--t-2xl); line-height: 1.08; letter-spacing: -0.03em; max-width: 19ch; margin-bottom: 1rem; }

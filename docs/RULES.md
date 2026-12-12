@@ -1,6 +1,6 @@
 # Rule catalogue
 
-**Generated** from the engine registry by `python -m apkaudit.standards.rules_doc`. Do not edit by hand — `tests/engines/test_rules_doc.py` fails if this file drifts from the registry. 58 rules across 6 engines.
+**Generated** from the engine registry by `python -m apkaudit.standards.rules_doc`. Do not edit by hand — `tests/engines/test_rules_doc.py` fails if this file drifts from the registry. 60 rules across 6 engines.
 
 Every rule carries its standards mapping (OWASP MASVS 2.1.0 control, MASWE weakness, CWE, and the MASTG test it partially covers where one applies). Severity is the rule's default; a finding may carry a different severity when the evidence warrants it, and a separate confidence states how strong the static evidence is.
 
@@ -24,6 +24,7 @@ Every rule carries its standards mapping (OWASP MASVS 2.1.0 control, MASWE weakn
 | `M13_UNVERIFIED_DEEP_LINK` | HTTP(S) deep link without App Links verification | LOW | MASVS-PLATFORM-1; MASWE-0071; CWE-939; MASTG-TEST-0028 |
 | `M16_NO_NSC` | No Network Security Config declared | LOW | MASVS-NETWORK-1; MASTG-TEST-0024 |
 | `M14_DANGEROUS_PERMISSIONS` | Dangerous permissions requested (inventory) | INFO | MASVS-PRIVACY-1; MASWE-0117 |
+| `M17_TAPJACKING_ABSENT` | No activity declares tapjacking protection | INFO | MASVS-PLATFORM-1; MASWE-0084; CWE-1021; MASTG-TEST-0032 |
 
 ## E6_SIGNATURE — Signing & integrity
 
@@ -59,6 +60,7 @@ Every rule carries its standards mapping (OWASP MASVS 2.1.0 control, MASWE weakn
 | `W03_IGNORE_SSL_ERRORS` | WebView proceeds past TLS certificate errors | HIGH | MASVS-NETWORK-1 MASVS-NETWORK-2; MASWE-0052; CWE-295; MASTG-TEST-0028 |
 | `P02_DYNAMIC_CODE_LOADING` | Application loads code at runtime | MEDIUM | MASVS-CODE-4 MASVS-RESILIENCE-3; MASWE-0071; CWE-494; MASTG-TEST-0030 |
 | `P03_RUNTIME_EXEC` | Application executes an external command | MEDIUM | MASVS-CODE-4; MASWE-0070; CWE-78 |
+| `P06_SQL_IN_CONTENT_PROVIDER` | ContentProvider builds raw SQL that may be reachable from other apps | MEDIUM | MASVS-PLATFORM-2 MASVS-CODE-4; MASWE-0025; CWE-89; MASTG-TEST-0019 |
 | `W02_FILE_ACCESS_WITH_JS` | WebView allows file-system access with JavaScript enabled | MEDIUM | MASVS-PLATFORM-2; MASWE-0070; CWE-200; MASTG-TEST-0033 |
 | `P04_EXTERNAL_STORAGE_WRITE` | Application writes to shared external storage | LOW | MASVS-STORAGE-2; MASWE-0007; CWE-200 |
 | `P05_INSTALL_PACKAGES_INTENT` | Application installs packages from an unverified source | LOW | MASVS-CODE-4; CWE-494 |

@@ -113,18 +113,45 @@ def test_same_apk_twice_reuses_artifact(api, vulnerable_upload):
     assert a["artifact"]["id"] == b["artifact"]["id"] and a["id"] != b["id"]
 
 
-def test_unsafe_archive_is_rejected_at_upload(api):
+def test_zip_bomb_is_rejected_at_upload(api):
+    """A genuine host-resource threat is still refused before anything parses it."""
     import io
     import zipfile
 
     from django.core.files.uploadedfile import SimpleUploadedFile
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as zf:
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("AndroidManifest.xml", b"x")
-        zf.writestr("../../escape", b"evil")
-    r = _create(api, SimpleUploadedFile("slip.apk", buf.getvalue()))
-    assert r.status_code == 400 and "UNSAFE_ARCHIVE_PATH_TRAVERSAL" in r.json()["apk"][0]
+        zf.writestr("assets/zeros", b"\x00" * (300 * 1024 * 1024))  # huge, highly compressible
+    r = _create(api, SimpleUploadedFile("bomb.apk", buf.getvalue()))
+    assert r.status_code == 400
+    assert "UNSAFE_ARCHIVE_" in r.json()["apk"][0]
     assert Scan.objects.count() == 0
+
+
+def test_tampered_archive_entry_is_analysed_not_rejected(api, vulnerable_upload):
+    """
+    A valid APK that merely *contains* a traversal/absolute-path entry is exactly
+    what a security auditor must analyse — so it is accepted, the scan runs, and
+    the odd entry is recorded rather than aborting the upload.
+    """
+    import io
+    import zipfile
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from tests.fixtures.apk_builder import build_apk, vulnerable_manifest
+
+    base = build_apk(vulnerable_manifest())           # a real, parseable APK
+    buf = io.BytesIO(base)
+    # append a hostile entry to the otherwise-valid package
+    with zipfile.ZipFile(buf, "a") as zf:
+        zf.writestr("/AndroidManifest.xml/classes.dex.png", b"evil")
+    r = _create(api, SimpleUploadedFile("tampered.apk", buf.getvalue()))
+    assert r.status_code == 202, r.content
+    scan = Scan.objects.get(pk=r.json()["id"])
+    assert scan.status == "COMPLETED", scan.error
+    codes = {s["code"] for s in scan.archive_report.get("suspicious", [])}
+    assert "ABSOLUTE_PATH" in codes
 
 
 def test_web_pages_render(client, user, api, vulnerable_upload):

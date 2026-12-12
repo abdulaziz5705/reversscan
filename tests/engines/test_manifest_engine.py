@@ -21,9 +21,19 @@ def test_vulnerable_manifest_fires_expected_rules(vulnerable_apk, engine_cfg, tm
         "M07_WEAK_CUSTOM_PERMISSION", "M08_LOW_MIN_SDK", "M09_STALE_TARGET_SDK", "M10_SHARED_USER_ID",
         "M11_TASK_HIJACK", "M12_PROVIDER_GRANT_URI", "M13_UNVERIFIED_DEEP_LINK",
         "M14_DANGEROUS_PERMISSIONS", "M15_SENSITIVE_PERMISSIONS", "M16_NO_NSC",
+        "M17_TAPJACKING_ABSENT",
     }
     missing = expected - rules
     assert not missing, f"rules that should have fired but did not: {missing}"
+
+
+def test_tapjacking_is_silent_when_application_opts_in(hardened_apk, engine_cfg, tmp_path):
+    """
+    The hardened fixture sets filterTouchesWhenObscured on <application>, which
+    applies to every activity. M17 must not fire — one opt-in is enough.
+    """
+    res = _run(hardened_apk, engine_cfg, tmp_path)
+    assert "M17_TAPJACKING_ABSENT" not in _rules(res)
 
 
 def test_exported_components_are_individually_reported(vulnerable_apk, engine_cfg, tmp_path):
