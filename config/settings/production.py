@@ -1,7 +1,7 @@
 from .base import *  # noqa: F401,F403
 from .base import env
 
-DEBUG = False
+DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
 # Railway and most managed hosts terminate TLS at the edge and forward plain
