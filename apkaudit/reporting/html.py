@@ -24,6 +24,13 @@ def _ai_run(scan):
         return None
 
 
+def _ai_audit(scan):
+    try:
+        return scan.ai_audit_run
+    except ObjectDoesNotExist:
+        return None
+
+
 def _assessment(finding):
     try:
         return finding.ai_triage
@@ -88,4 +95,5 @@ def report_context(scan) -> dict:
         "ai_assessed": sum(1 for f in findings if f.assessment is not None),
         "ai_injection": [f for f in findings
                          if f.assessment is not None and f.assessment.injection_suspected],
+        "ai_audit": _ai_audit(scan),
     }

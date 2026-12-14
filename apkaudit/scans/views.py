@@ -58,6 +58,7 @@ def scan_detail(request, pk: int):
         "verdict_facets": _verdict_facets(scan),
         "category_facets": _category_facets(scan),
         "ai_run": _ai_run(scan),
+        "ai_audit": _ai_audit(scan),
         "ai_pending": _ai_pending(scan),
         "comparable": _comparable_scan(scan, request.user),
         "show_fp": show_fp,
@@ -69,6 +70,14 @@ def _ai_run(scan):
     """The triage run, or None when the layer never ran for this scan."""
     try:
         return scan.ai_run
+    except ObjectDoesNotExist:
+        return None
+
+
+def _ai_audit(scan):
+    """The AI audit run object, or None when it was never requested for this scan."""
+    try:
+        return scan.ai_audit_run
     except ObjectDoesNotExist:
         return None
 
@@ -103,10 +112,15 @@ def _ai_pending(scan) -> bool:
     reported yet — the window in which the page should keep polling instead of
     settling on a view that is about to gain a column.
     """
-    if scan.status != ScanStatus.COMPLETED or _ai_run(scan) is not None:
+    if scan.status != ScanStatus.COMPLETED:
         return False
-    return (getattr(settings, "AI_PROVIDER", "null") or "null").strip().lower() not in {
+    ai_on = (getattr(settings, "AI_PROVIDER", "null") or "null").strip().lower() not in {
         "null", "none", "off", "disabled", ""}
+    if not ai_on:
+        return False
+    triage_pending = _ai_run(scan) is None
+    audit_pending = scan.ai_audit and _ai_audit(scan) is None
+    return triage_pending or audit_pending
 
 
 def _verdict_facets(scan) -> list[dict]:

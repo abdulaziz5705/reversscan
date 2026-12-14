@@ -37,8 +37,11 @@ def home(request):
                 log.info("upload rejected (%s): %s", exc.code, exc)
                 form.add_error("apk", _intake_message(exc))
             else:
-                scan = start_scan(result.artifact, user, decompile=cd["decompile"],
-                                  archive_report=result.archive_report)
+                ai_audit = cd.get("ai_audit", False)
+                # The AI audit reads decompiled source, so it implies decompile.
+                decompile = cd["decompile"] or ai_audit
+                scan = start_scan(result.artifact, user, decompile=decompile,
+                                  ai_audit=ai_audit, archive_report=result.archive_report)
                 messages.success(request, f"{result.artifact.label} tahlil qilinmoqda.")
                 return redirect("scans:detail", pk=scan.pk)
     else:

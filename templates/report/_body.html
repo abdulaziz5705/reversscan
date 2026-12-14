@@ -169,6 +169,42 @@
     {% endif %}
   </section>
 
+  {% if ai_audit and ai_audit.ran %}
+  <section class="report-section">
+    <h2>AI audit (Gemini) — mustaqil tekshiruv</h2>
+    <p>Quyidagi topilmalarni <strong>{{ ai_audit.model_id|default:"Gemini" }}</strong> modeli dekompilyatsiya
+      qilingan kodni va AndroidManifest.xml ni oʻzi oʻqib, 60 qoidadan iborat katalog boʻyicha topgan.
+      Model {{ ai_audit.source_files }} ta manba faylini koʻrib chiqdi. Bu natija <strong>maslahat
+      xarakterida</strong>: yuqoridagi deterministik qoida natijalaridan va xavf balidan alohida —
+      AI kodni oʻzi talqin qilgan, inson tekshiruvidan oʻtmagan.
+      {% if ai_audit.injection_suspected %} Diqqat: kodda modelga buyruq berishga urinish aniqlandi; model buni
+      maʼlumot sifatida koʻrib chiqdi, bajarmadi.{% endif %}</p>
+    {% if ai_audit.summary %}<p><em>{{ ai_audit.summary }}</em></p>{% endif %}
+    {% if ai_audit.findings %}
+    <table class="split-table">
+      <thead><tr><th scope="col">Qoida</th><th scope="col">Topilma</th><th scope="col">Daraja</th><th scope="col">Joy</th><th scope="col">AI izohi</th></tr></thead>
+      <tbody>
+      {% for f in ai_audit.findings %}
+        <tr><th scope="row" class="mono">{{ f.rule_id }}</th>
+            <td>{{ f.title|default:f.rule_id }}</td>
+            <td>{{ f.severity|severity_label }}</td>
+            <td class="mono">{{ f.location|default:"—"|truncatechars:60 }}</td>
+            <td>{{ f.reasoning|truncatechars:280 }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p>AI hech qanday qoida buzilishini topmadi.</p>
+    {% endif %}
+  </section>
+  {% elif ai_audit %}
+  <section class="report-section">
+    <h2>AI audit (Gemini)</h2>
+    <p>AI audit {{ ai_audit.status|ai_run_status }}.{% if ai_audit.error %} {{ ai_audit.error|truncatechars:200 }}{% endif %}
+      Hisobotning toʻliqligiga taʼsir qilmaydi.</p>
+  </section>
+  {% endif %}
+
   {% if ai_suppressed %}
   <section class="report-section">
     <h2>AI soxta deb hisoblagan topilmalar</h2>

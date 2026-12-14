@@ -31,6 +31,11 @@
       <label for="{{ form.decompile.id_for_label }}">Java ga dekompilyatsiya qilish (kod parchalarini oʻqish uchun). <strong>Juda sekin</strong> — katta APK uchun 1–2 daqiqa qoʻshadi.</label>
     </div>
 
+    <div class="option">
+      {{ form.ai_audit }}
+      <label for="{{ form.ai_audit.id_for_label }}">AI tahlili (Gemini) — dekompilyatsiya qilingan kodni oʻqib, 60 qoida boʻyicha oʻzi xavfsizlik tekshiruvini oʻtkazadi. Dekompilyatsiyani avtomatik yoqadi; natija hisobotda alohida boʻlimda koʻrinadi.</label>
+    </div>
+
     <button class="btn" type="submit">Ilovani tahlil qilish</button>
     <p class="upload-note">Topilgan maxfiy qiymatlar yashirilgan holda koʻrsatiladi va hech qayerda oʻqiladigan shaklda saqlanmaydi.</p>
   </form>

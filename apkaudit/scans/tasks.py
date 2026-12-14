@@ -117,11 +117,17 @@ def run_scan(self, scan_id: int) -> dict:
     # Queued after COMPLETED is written, so the scan is readable and the report
     # is correct whether or not the AI step ever runs.
     _queue_triage(scan_id)
+    if scan.ai_audit:
+        _queue_audit(scan_id)
     return {"scan_id": scan_id, "findings": len(saved), "risk": scan.risk_score}
 
 
+def _ai_disabled() -> bool:
+    return (getattr(settings, "AI_PROVIDER", "null") or "null").strip().lower() in {"null", "none", "off", ""}
+
+
 def _queue_triage(scan_id: int) -> None:
-    if (getattr(settings, "AI_PROVIDER", "null") or "null").strip().lower() in {"null", "none", "off", ""}:
+    if _ai_disabled():
         return
     try:
         if getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
@@ -130,6 +136,18 @@ def _queue_triage(scan_id: int) -> None:
             triage_findings.apply_async(args=[scan_id], queue="ai")
     except Exception:  # noqa: BLE001 — a broker problem must not fail a finished scan
         log.exception("could not queue AI triage for scan %s", scan_id)
+
+
+def _queue_audit(scan_id: int) -> None:
+    if _ai_disabled():
+        return
+    try:
+        if getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
+            ai_audit_scan.apply(args=[scan_id])
+        else:
+            ai_audit_scan.apply_async(args=[scan_id], queue="ai")
+    except Exception:  # noqa: BLE001 — a broker problem must not fail a finished scan
+        log.exception("could not queue AI audit for scan %s", scan_id)
 
 
 @shared_task(bind=True, name="apkaudit.scans.tasks.triage_findings", acks_late=True,
@@ -161,6 +179,28 @@ def triage_findings(self, scan_id: int) -> dict:
         scan.save(update_fields=["summary", "risk_score", "risk_grade"])
     return {"scan_id": scan_id, "status": run.status, "assessed": run.assessed_count,
             "suppressed": run.suppressed_count, "tokens": run.total_tokens}
+
+
+@shared_task(bind=True, name="apkaudit.scans.tasks.ai_audit_scan", acks_late=True,
+             soft_time_limit=1800, time_limit=1920, max_retries=0)
+def ai_audit_scan(self, scan_id: int) -> dict:
+    """
+    The AI audit pass: the model reads the decompiled code against the 60-rule
+    catalogue and proposes its own findings. Advisory and separate — it never
+    changes the deterministic findings or the risk score. Like triage, it runs on
+    the `ai` queue after the scan is COMPLETED and never fails a finished scan.
+    """
+    from apkaudit.ai.audit import run_audit
+
+    scan = Scan.objects.filter(pk=scan_id).select_related("artifact").first()
+    if scan is None:
+        return {"scan_id": scan_id, "skipped": "no such scan"}
+    if scan.status != ScanStatus.COMPLETED:
+        return {"scan_id": scan_id, "skipped": f"scan is {scan.status}"}
+
+    audit = run_audit(scan)
+    return {"scan_id": scan_id, "status": audit.status, "findings": len(audit.findings),
+            "tokens": audit.total_tokens}
 
 
 def _finish(scan: Scan, status: str, error: str) -> dict:

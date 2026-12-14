@@ -22,6 +22,9 @@ class Scan(models.Model):
     status = models.CharField(max_length=12, choices=ScanStatus.choices, default=ScanStatus.QUEUED, db_index=True)
 
     decompile = models.BooleanField(default=True)
+    # Opt-in AI audit: the model reads the decompiled code against the 60-rule
+    # catalogue. Forces decompile on, since it has nothing to read otherwise.
+    ai_audit = models.BooleanField(default=False)
     config_snapshot = models.JSONField(default=dict)       # EngineConfig + engine list + versions
     tool_versions = models.JSONField(default=dict)         # androguard, jadx, rule pack
     envelope_flags = models.JSONField(default=list)        # EnvelopeFlag values

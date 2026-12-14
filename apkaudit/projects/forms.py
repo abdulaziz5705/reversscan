@@ -29,6 +29,12 @@ class UploadForm(forms.Form):
     # the decompiled Java in finding evidence.
     decompile = forms.BooleanField(required=False, initial=False,
                                    label="Java ga dekompilyatsiya qilish")
+    # AI audit: the model reads the decompiled code against the 60-rule catalogue
+    # and proposes its own findings. Needs decompiled source, so the view forces
+    # decompile on when this is checked.
+    ai_audit = forms.BooleanField(
+        required=False, initial=False,
+        label="AI tahlili (Gemini) — kodni oʻqib, 60 qoida boʻyicha oʻzi tekshiradi")
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)

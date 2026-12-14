@@ -28,6 +28,9 @@ x-app-env: &app-env
   OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-}
+  API_KEY: ${API_KEY:-}
 
 x-hardening: &hardening
   security_opt: ["no-new-privileges:true"]

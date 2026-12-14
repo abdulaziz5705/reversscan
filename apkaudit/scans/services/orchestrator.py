@@ -9,17 +9,20 @@ from apkaudit.engines.registry import ENGINE_ORDER, ENGINES
 from ..models import EngineRun, Scan, ScanStatus
 
 
-def start_scan(artifact, user, *, decompile: bool = True, archive_report: dict | None = None) -> Scan:
+def start_scan(artifact, user, *, decompile: bool = True, ai_audit: bool = False,
+               archive_report: dict | None = None) -> Scan:
     with transaction.atomic():
         scan = Scan.objects.create(
             artifact=artifact,
             owner=user,
             decompile=decompile,
+            ai_audit=ai_audit,
             status=ScanStatus.QUEUED,
             config_snapshot={
                 "analysis": _jsonable(settings.ANALYSIS),
                 "engines": ENGINE_ORDER,
                 "decompile": decompile,
+                "ai_audit": ai_audit,
             },
             archive_report=archive_report or {},
         )

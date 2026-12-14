@@ -36,8 +36,14 @@ class Provider(ABC):
         """(usable, reason). Checked before a scan spends anything."""
 
     @abstractmethod
-    def assess(self, system: str, user: str, *, max_tokens: int = 2000) -> RawReply:
-        """Send one triage request. Raises ProviderError on any failure."""
+    def assess(self, system: str, user: str, *, max_tokens: int = 2000,
+               response_schema: dict | None = None) -> RawReply:
+        """
+        Send one request and return the model's text. Raises ProviderError on any
+        failure. `response_schema` overrides the default triage schema for callers
+        that need a different structured shape (the AI audit pass); providers that
+        cannot constrain decoding ignore it and rely on guardrail validation.
+        """
 
     def __str__(self) -> str:
         return f"{self.provider_id}:{self.model}" if self.model else self.provider_id

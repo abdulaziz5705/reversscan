@@ -219,6 +219,7 @@ CELERY_RESULT_EXTENDED = True
 CELERY_TASK_DEFAULT_QUEUE = "analysis"
 CELERY_TASK_ROUTES = {
     "apkaudit.scans.tasks.triage_findings": {"queue": "ai"},
+    "apkaudit.scans.tasks.ai_audit_scan": {"queue": "ai"},
 }
 
 # ---------------------------------------------------------------------------
@@ -250,9 +251,12 @@ ANALYSIS = {
 # ---------------------------------------------------------------------------
 # AI triage (L3) — see apkaudit/ai/ and docs/ARCHITECTURE.md §6
 # ---------------------------------------------------------------------------
-# The provider the chain starts at. On failure it degrades anthropic|openai →
-# ollama → null and records why; `null` means rules only, and the report renders
-# complete without any AI section.
+# The provider the chain starts at. On failure it degrades anthropic|openai|
+# gemini → ollama → null and records why; `null` means rules only, and the report
+# renders complete without any AI section. Gemini (gemini-2.0-flash) needs only
+# GEMINI_API_KEY and runs over the public internet, so it is the backend that
+# works on a host where Ollama cannot run — read straight from os.environ by the
+# provider: GEMINI_API_KEY, GEMINI_MODEL (default gemini-2.0-flash).
 AI_PROVIDER = env("AI_PROVIDER")
 AI_TRIAGE = {
     # Findings sent per scan, severity first and lowest rule-confidence first

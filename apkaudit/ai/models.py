@@ -146,6 +146,55 @@ class AITriageCache(models.Model):
         return f"{self.rule_id} {self.cache_key[:12]} ({self.hits} hits)"
 
 
+class AIAudit(models.Model):
+    """
+    One AI audit pass over one scan: the model's own read of the decompiled code
+    against the 60-rule catalogue. Stored separately from the deterministic
+    findings and never folded into the risk score — the report shows it in its
+    own clearly labelled section so a reader always knows which findings a rule
+    produced and which the model proposed.
+
+    `findings` is a list of dicts (rule_id, severity, confidence, location,
+    evidence, reasoning, title, standards); kept as JSON rather than rows because
+    these are advisory and tied to the life of the scan.
+    """
+
+    scan = models.OneToOneField(Scan, on_delete=models.CASCADE, related_name="ai_audit_run")
+    status = models.CharField(max_length=12, choices=RunStatus.choices, default=RunStatus.DISABLED)
+
+    provider = models.CharField(max_length=24, blank=True)
+    model_id = models.CharField(max_length=80, blank=True)
+    prompt_version = models.CharField(max_length=24, blank=True)
+
+    findings = models.JSONField(default=list)
+    summary = models.TextField(blank=True)
+    source_files = models.PositiveIntegerField(default=0)
+
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+
+    injection_suspected = models.BooleanField(default=False)
+    injection_flags = models.JSONField(default=list)
+
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "AI audit run"
+
+    def __str__(self) -> str:
+        return f"AI audit of scan #{self.scan_id} [{self.status}]"
+
+    @property
+    def ran(self) -> bool:
+        return self.status in {RunStatus.SUCCEEDED, RunStatus.DEGRADED, RunStatus.PARTIAL}
+
+    @property
+    def total_tokens(self) -> int:
+        return self.input_tokens + self.output_tokens
+
+
 class AIFeedback(models.Model):
     """
     A human verdict on a machine verdict — the measurement the evaluation needs.

@@ -32,6 +32,9 @@ def build_provider(name: str, **kwargs) -> Provider:
     if key == "ollama":
         from .ollama_provider import OllamaProvider
         return OllamaProvider(**kwargs)
+    if key == "gemini":
+        from .gemini_provider import GeminiProvider
+        return GeminiProvider(**kwargs)
     raise ProviderError(f"unknown AI provider {name!r}")
 
 
